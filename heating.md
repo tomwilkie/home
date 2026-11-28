@@ -1,7 +1,26 @@
 # Heating
 
-This document covers how Home Assistant controls the central heating: the house thermostat, the
-relay that drives the Hive thermostat, and the automation that picks the target temperature.
+This document covers how Home Assistant controls the central heating: the boiler receiver, the
+house thermostat, the relay that drives the receiver, and the automation that picks the target
+temperature.
+
+## Boiler receiver
+
+The Hive receiver that switches the boiler (an SLR2d) and the Hive wall thermostat in the hallway
+(an SLT3d) are paired to Zigbee2MQTT, not to a Hive hub, so Home Assistant controls the heating
+and hot water locally with no Hive cloud:
+
+| Device | Entities | Notes |
+|---|---|---|
+| `Basement - Boiler Receiver` | `climate.basement_boiler_receiver_heat`, `climate.basement_boiler_receiver_water`, `sensor.basement_boiler_receiver_local_temperature_heat`, and the setpoint hold switches and hold duration numbers for each channel | The heating channel's climate entity is the one the [heating relay](#heating-relay) drives. The hot-water channel is described in [_Hot water boost_](wake-routines.md#hot-water-boost). |
+| `Hallway - Thermostat` | `sensor.hallway_thermostat_battery` | The wall unit exposes only its battery. It sends the room temperature to the receiver, which reports it on its heating channel. |
+
+- **The wall thermostat is paired to the receiver, not only to Zigbee2MQTT.** Pair it with **Permit join** set to the receiver, so that it controls the receiver directly. Turning the dial on the wall then changes the receiver's setpoint, as it did under Hive.
+- **The receiver keeps a weekly schedule of its own, which the setpoint hold overrides.** Zigbee2MQTT sets the hold whenever the heating channel is put in `heat` mode, and the relay sends `heat` on every call, so the schedule never runs. Don't turn `switch.basement_boiler_receiver_temperature_setpoint_hold_heat` off.
+- **`sensor.basement_boiler_receiver_local_temperature_water` is disabled.** The hot-water channel has no sensor behind it and the entity only ever read `unknown`.
+
+The move from the Hive hub is recorded in
+[_2026-11-28: Hive moved to Zigbee2MQTT_](history.md#2026-11-28-hive-moved-to-zigbee2mqtt).
 
 ## House thermostat
 
@@ -12,11 +31,11 @@ Assistant host. Edit it with `ha_config_set_yaml(yaml_path="climate")`, then cal
 | Setting | Value | Notes |
 |---|---|---|
 | `heater` | `switch.heating_relay` | See [_Heating relay_](#heating-relay) |
-| `target_sensor` | `sensor.hallway_thermostat_temperature` | The Hive thermostat's own reading. A template sensor helper on the `current_temperature` attribute of `climate.hallway_thermostat`, because `generic_thermostat` reads a sensor's state, not an attribute, and the Hive fork exposes no temperature sensor. |
+| `target_sensor` | `sensor.basement_boiler_receiver_local_temperature_heat` | The hallway wall thermostat's reading, as the receiver reports it. The entity sits on the receiver's device in the Basement, but the temperature is the hallway's. |
 | `min_temp` / `max_temp` | 15 / 23 | `max_temp` must stay below the relay's "on" setpoint |
 | `away_temp` | 15 | Matches the relay's "off" setpoint |
 | `cold_tolerance` / `hot_tolerance` | 0.3 / 0.1 | Heats below target − 0.3, stops at target + 0.1 |
-| `min_cycle_duration` | 30 minutes | Protects the boiler and limits Hive cloud calls |
+| `min_cycle_duration` | 30 minutes | Protects the boiler from short cycles |
 
 `away` is the only preset. The comfort and sleep targets are the `input_number` helpers
 `input_number.house_comfort_temperature` and `input_number.house_sleep_temperature` (16 to 23 °C
@@ -30,23 +49,18 @@ temperature matches the target, so a comfort or sleep target of 15 °C would rea
 ## Heating relay
 
 `switch.heating_relay` is a template switch in `configuration.yaml`. It does not switch the
-boiler. It makes one `climate.set_temperature` call on the Hive thermostat
-(`climate.hallway_thermostat`) with `hvac_mode: heat` and the setpoint. The `tomwilkie/ha-hive`
-fork sends the mode to Hive first and then the setpoint, so a separate `climate.set_hvac_mode`
-step only doubles the cloud calls, and each extra call is one more that Hive can refuse:
+boiler directly. It makes one `climate.set_temperature` call on the receiver's heating channel
+(`climate.basement_boiler_receiver_heat`) with `hvac_mode: heat` and the setpoint:
 
-| Relay | Hive setpoint |
+| Relay | Receiver setpoint |
 |---|---|
 | On | 24 °C |
 | Off | 15 °C |
 
-- **"On" sits above `max_temp`.** Hive runs its own control loop, so the "on" setpoint is a ceiling on the room. When it was 21 °C, any target above 21 °C was unreachable and the two thermostats disagreed at 21 °C. If you raise `max_temp`, raise the "on" setpoint and the `state` threshold with it.
-- **"On" is also the failsafe.** If Home Assistant dies with the relay on, Hive keeps heating to the "on" setpoint and no further.
-- **The relay reports `unavailable` when Hive does.** Its `availability` template follows `climate.hallway_thermostat`. Without it, a Hive outage read as "off", and the thermostat believed it still had control.
-- **Keep the Hive thermostat in `heat` mode, not `auto`.** In `auto` the Hive schedule would fight Home Assistant.
-
-Home Assistant retries a Hive setup that fails after the 04:00 restart, as described in
-[_Hive_](maintenance.md#hive).
+- **"On" sits above `max_temp`.** The receiver runs its own control loop against the wall thermostat, so the "on" setpoint is a ceiling on the room. When it was 21 °C, any target above 21 °C was unreachable and the two thermostats disagreed at 21 °C. If you raise `max_temp`, raise the "on" setpoint and the `state` threshold with it.
+- **"On" is also the failsafe.** If Home Assistant dies with the relay on, the receiver keeps heating to the "on" setpoint and no further.
+- **The relay reports `unavailable` when the receiver does.** Its `availability` template follows `climate.basement_boiler_receiver_heat`. Without it, an outage read as "off", and the thermostat believed it still had control.
+- **Keep the heating channel in `heat` mode, not `auto`.** In `auto` the receiver's own schedule would fight Home Assistant.
 
 ## Thermostat automation
 

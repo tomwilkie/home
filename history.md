@@ -748,6 +748,33 @@ unchanged, so the timer never passed 24 hours. Over the 10 days of recorder hist
 does not reset. At the time of the change no automation, script or repo dashboard read
 `house_state`, so `Away` had no effect on anything else. Reported in issue #13.
 
+### 2026-11-28: Hive moved to Zigbee2MQTT
+
+The Hive receiver (SLR2d) and wall thermostat (SLT3d) were reset off the Hive hub and paired to
+Zigbee2MQTT, to take the heating and hot water off the Hive cloud, whose outages and failed
+setups had cost a morning's hot water (see [_Hive outage_](#2026-09-20-hive-outage)). The steps
+followed the Zigbee2MQTT SLT6 page: with the wall thermostat's battery out and the boiler
+power-cycled, hold the receiver's Central heating button until the light turns pink, hold it
+again until it flashes amber, and pair it; then factory-reset the wall thermostat (Menu and Back
+held together) and pair it with **Permit join** set to the receiver.
+
+The migration changed the following:
+
+- **`switch.heating_relay`** drives `climate.basement_boiler_receiver_heat` instead of `climate.hallway_thermostat`, with the same 24 °C and 15 °C setpoints.
+- **`climate.house_thermostat`** reads `sensor.basement_boiler_receiver_local_temperature_heat`. The template helper `sensor.hallway_thermostat_temperature`, which existed only because the Hive fork exposed no temperature sensor, was deleted, and the home dashboard's Hallway cards moved to the new sensor.
+- **The hot-water boosts** call `script.boost_hot_water`, a single Zigbee2MQTT message, instead of `hive.boost_hot_water`. The catch-up trigger `hive_recovered` became `receiver_recovered`, and the boost guard reads `climate.basement_boiler_receiver_water` instead of `binary_sensor.basement_hotwater_boost`.
+- **The Hive integration and the `tomwilkie/ha-hive` component** were removed, with the Hive debug loggers in `configuration.yaml`.
+
+Tests run on the day:
+
+- **A one-minute boost** sent as one message ran for one minute and returned the water channel to `off` by itself. During the boost Zigbee2MQTT reported `system_mode_water: emergency_heating` and `running_state_water: heat`, and Home Assistant showed the water climate entity as `heat` with `hvac_action: heating`.
+- **Cancelling with `system_mode_water: off`** changed the reported mode, but `running_state_water` stayed `heat` for the 30 seconds watched, so the boiler kept heating. A boost message with a duration of 0 and the hold off stopped it within five seconds, and the mode fell back to `off`. The script cancels that way.
+- **`switch.heating_relay` off** set the receiver's heating setpoint to 15 °C with the hold on.
+- **The receiver's water temperature sensor** read `unknown` throughout and was disabled.
+
+On pairing, the receiver held 20 °C with the hold on and carried a weekly schedule of its own,
+which the hold overrides.
+
 ## ESPHome
 
 ### 2026-11-01: configs moved out of the ESPHome dashboard

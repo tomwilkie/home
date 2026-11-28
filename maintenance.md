@@ -165,7 +165,7 @@ Every watchdog follows the following design:
 
 Don't add a watchdog by reflex. `roomba`, `norman_shutters` and `music_assistant` go through
 `not ready yet` retries every night and recover without help. Netatmo needs one because it fails
-in a way that Home Assistant does not retry. Hive no longer does, as described in [_Hive_](#hive).
+in a way that Home Assistant does not retry.
 
 ### Netatmo
 
@@ -218,26 +218,6 @@ The following gaps remain:
 
 - **The fix belongs upstream.** The setup needs to raise `ConfigEntryNotReady` when the topology fetch fails, so that Home Assistant retries. After each core upgrade, check whether the watchdog still earns its place.
 - **If the nightly restart moves, measure again.** The failure rides on one API call landing at 04:00.
-
-### Hive
-
-Hive has no watchdog, because Home Assistant recovers it. The
-[`tomwilkie/ha-hive`](https://github.com/tomwilkie/ha-hive) fork raises `ConfigEntryNotReady`
-for every transient failure at setup: a timeout, a network error, an HTTP 5xx response, Cognito
-throttling or an empty device list. Home Assistant retries the setup with backoff, rather than
-leaving the entry in `SETUP_ERROR` as core's integration does. Only a refusal from Hive or
-Cognito (`HiveApiError`) still ends in `SETUP_ERROR`, and a reload would not fix that either.
-
-The fork also unloads exactly the platforms it set up, so reloading a loaded entry is safe. With
-core's integration it wedged the entry in `FAILED_UNLOAD`. The outages that drove the fork are
-in [_Hive outage_](history.md#2026-09-20-hive-outage), and the reload test that retired the
-watchdog is in [_Hive watchdog removed_](history.md#2026-10-31-hive-watchdog-removed).
-
-The following points remain:
-
-- **Don't move back to core's Hive integration without a watchdog.** Core does not retry a failed setup ([core#182752](https://github.com/home-assistant/core/issues/182752)). The watchdog design that worked around it is in the history entry.
-- **`custom_components.hive` and `hiveheating` are at `debug`** in the `logger:` block of `configuration.yaml`. The fork logs under the first and its library under the second, so `homeassistant.components.hive` catches nothing. They log each poll's status and timing but not the response body. They are noisy, so remove them after the fork settles.
-- **`automation.morning_hot_water` catches up when the entry recovers.** Its catch-up triggers are in [_Catch-up triggers_](wake-routines.md#catch-up-triggers).
 
 ## Dyson fan
 
