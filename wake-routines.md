@@ -13,11 +13,38 @@ or write it:
 |---|---|---|
 | `automation.reset_wake_up_time` | Writes | At 17:00 daily, sets `wake_up_time` from `input_datetime.weekday_wakeup_time` (07:00) on Sunday to Thursday evenings, or `input_datetime.weekend_wakeup_time` (07:30) on Friday and Saturday evenings. A manual override therefore lasts one morning. |
 | `automation.synchronise_alarm_time` | Both | Mirrors `wake_up_time` and `time.master_bedroom_clock_alarm_time`, the ESPHome bedside clock. Setting either sets the other, and context guards on both branches stop a loop. |
-| `automation.morning_hot_water` | Reads | Calls `hive.boost_hot_water` at `wake_up_time` minus 60 minutes. |
+| `automation.morning_hot_water` | Reads | Calls `script.boost_hot_water` at `wake_up_time` minus 60 minutes. |
 | `automation.wake_up_routine` | Reads | At `wake_up_time`: runs the air purifier for one hour, runs a 30-minute light sunrise in the master bedroom, opens the shutters, and from Monday to Thursday starts every Roomba in an unoccupied area. |
 
 `wake_up_time` is the whole morning, not an alarm. Moving it moves the bedside alarm, opens the
 shutters and starts the vacuums, which is why the early-flight routine does not touch it.
+
+## Hot water boost
+
+The hot water heats only during a boost. `climate.basement_boiler_receiver_water`, the
+hot-water channel of the boiler receiver described in
+[_Boiler receiver_](heating.md#boiler-receiver), stays `off` the rest of the time, and reads
+`heat` while a boost runs. Every caller boosts through `script.boost_hot_water`, which takes a
+`minutes` field:
+
+| `minutes` | Effect |
+|---|---|
+| 1 to 360 | Boosts for that many minutes, after which the channel returns to `off` by itself |
+| 0 | Cancels a running boost within about five seconds |
+
+The script publishes one message to `zigbee2mqtt/Basement - Boiler Receiver/set`:
+
+```json
+{"system_mode_water": "emergency_heating", "temperature_setpoint_hold_duration_water": 60, "temperature_setpoint_hold_water": 1}
+```
+
+- **Send the mode, duration and hold in one message.** The receiver ignores them when they arrive one at a time.
+- **Cancel with a zero-minute boost, not by setting the mode to `off`.** Setting the mode to `off` changes the reported mode but leaves the boiler running until the boost would have ended.
+- **The topic uses the receiver's Zigbee2MQTT friendly name.** If you rename the device, update the topic in the script.
+- **`mqtt.publish` succeeds whether or not the receiver hears it,** so callers check the receiver is reachable before they boost, as described in [_Catch-up triggers_](#catch-up-triggers).
+
+`script.toggle_hot_water_boost`, behind the Hot Water card on the home dashboard, cancels a
+running boost or starts a 60-minute one.
 
 ## Morning hot water
 
@@ -28,10 +55,8 @@ reheats the tank for the bath, as described in [_Evening hot water_](#evening-ho
 
 ### Catch-up triggers
 
-The boost is a one-shot service call at one instant, so anything that swallows that instant
-loses the boost. The automation calls a Hive service, and when the Hive config entry fails to
-set up, that service is not registered. Home Assistant retries a Hive setup that fails on a
-transient error, as described in [_Hive_](maintenance.md#hive).
+The boost is a one-shot command at one instant, so anything that swallows that instant loses the
+boost: a Home Assistant restart, or the receiver being off the Zigbee mesh.
 
 Every trigger is gated on the same window (`wake - 60 min <= now < wake`), so a late recovery
 cannot boost for a shower that has already happened:
@@ -40,23 +65,23 @@ cannot boost for a shower that has already happened:
 |---|---|---|
 | `time` at `wake_up_time` minus 60 minutes | `scheduled` | The normal path |
 | `state` on `wake_up_time` | `wake_changed` | A late override into a window that has already started |
-| `state` on `water_heater.hallway_thermostat` from `unavailable` | `hive_recovered` | Hive was down at the scheduled instant, and the retried setup brings it back |
+| `state` on `climate.basement_boiler_receiver_water` from `unavailable` | `receiver_recovered` | The receiver was unreachable at the scheduled instant and has come back |
 | `homeassistant` start | `ha_start` | A restart inside the window |
 
-Two guards make the retries safe:
-
-- **`binary_sensor.basement_hotwater_boost` must be `off`.** This stops a catch-up boosting twice when the scheduled run succeeded and Hive only blipped. It is the reliable indicator of a boost: `water_heater.hallway_thermostat` stays `off` during a boost and `sensor.basement_hotwater_mode` does not change.
-- **The water heater must not be `unavailable` or `unknown`.** The automation skips rather than raises, and `hive_recovered` retries after Home Assistant sets the entry up.
+One guard makes the retries safe: **`climate.basement_boiler_receiver_water` must be `off`.**
+It reads `heat` during a boost, so a catch-up cannot boost twice, and `unavailable` while the
+receiver is unreachable, so the automation skips rather than sends a command nobody hears, and
+`receiver_recovered` retries.
 
 `automation.trigger` with `skip_condition: false` is a dry run only outside the boost window.
-Inside the window, with the boost sensor `off`, the conditions pass and a real boost starts.
+Inside the window, with the hot water `off`, the conditions pass and a real boost starts.
 Check `wake_up_time` first, because a manual override moves the window.
 
 ## Evening hot water
 
 `automation.evening_hot_water` boosts the hot water from 18:30 to 19:15 every evening, ending
-when Kiran's 19:15 bath starts so the tank has not cooled. It copies the morning boost's guards
-and its `hive_recovered` and `ha_start` catch-up triggers, as described in
+when Kiran's 19:15 bath starts so the tank has not cooled. It copies the morning boost's guard
+and its `receiver_recovered` and `ha_start` catch-up triggers, as described in
 [_Catch-up triggers_](#catch-up-triggers), with the window fixed at 18:30 to 19:15 by a native
 `condition: time`. The boost length is the time left until 19:15, so a late catch-up still ends
 on time.
@@ -161,7 +186,7 @@ works.
 | ID | Trigger | Purpose |
 |---|---|---|
 | `schedule` | `calendar` event start with offset `-12:00:00` | Fires 12 hours before every event on the calendar. The filter narrows it to early flights, and the branch writes the boost time to `input_datetime.flight_hot_water_time`. |
-| `boost` | `time` at `input_datetime.flight_hot_water_time` | Calls `hive.boost_hot_water` |
+| `boost` | `time` at `input_datetime.flight_hot_water_time` | Calls `script.boost_hot_water` for 60 minutes |
 | `catchup` | `homeassistant` start | Runs the boost if `flight_hot_water_time` fell in the previous 20 minutes, which covers a boost time inside the 04:00 restart |
 
 The automation writes the boost time to a helper rather than boosting from the calendar trigger

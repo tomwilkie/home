@@ -281,7 +281,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max by (mode) (homeassistant_water_heater_operation_mode{entity=\"water_heater.hallway_thermostat\"}) == 1",
+                        "expr": "max by (mode) (homeassistant_climate_mode{entity=\"climate.basement_boiler_receiver_water\"}) == 1",
                         "instant": true,
                         "legendFormat": "{{mode}}",
                         "queryType": "instant",
@@ -297,7 +297,7 @@
               "transformations": []
             }
           },
-          "description": "Current water heater operation status",
+          "description": "Hot water channel of the boiler receiver: Boost while a boost runs, otherwise Off",
           "id": 11,
           "links": [],
           "title": "Water Heater Status",
@@ -324,36 +324,17 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "on"
+                      "options": "heat"
                     },
                     "properties": [
                       {
                         "id": "displayName",
-                        "value": "On"
+                        "value": "Boost"
                       },
                       {
                         "id": "color",
                         "value": {
                           "fixedColor": "red",
-                          "mode": "fixed"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "eco"
-                    },
-                    "properties": [
-                      {
-                        "id": "displayName",
-                        "value": "Eco"
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "fixedColor": "green",
                           "mode": "fixed"
                         }
                       }

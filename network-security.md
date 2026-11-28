@@ -42,7 +42,7 @@ firewall policies that block IOT to the main network and allow IOT to `192.168.0
 
 - **A Protect camera can show offline after a subnet move** until the NVR rediscovers it. If it doesn't recover, reboot it or power-cycle its PoE port.
 - **Reassigning a wired port's VLAN does not drop the link**, so the device keeps its old DHCP lease and loses its gateway. To force a fresh lease, disable and re-enable the switch port. A PoE power-cycle does nothing for a self-powered device.
-- **A cloud-registered device needs a power-cycle after the move.** The Hive Hub is self-powered, so the controller cannot reboot it, and it only re-registers with its cloud after it is power-cycled by hand.
+- **A cloud-registered device needs a power-cycle after the move.** It only re-registers with its cloud after a power cycle, and the controller cannot reboot a self-powered device, so power-cycle it by hand.
 - **Music Assistant keeps a moved speaker's old IP address.** The native `wiim` integration polls the current address and recovers, but the Music Assistant proxy goes `unavailable` and stays there. Music Assistant rediscovers speakers over mDNS only when the add-on starts, and the nightly 04:00 restart of Home Assistant Core does not restart the add-on. To recover, restart the Music Assistant add-on (`d5369777_music_assistant`).
 
 ## Firewall policies
@@ -139,7 +139,6 @@ traffic is switched at layer 2 and does not reach the gateway. Two settings cove
 | Device | VLAN | Switch | Port |
 |---|---|---|---|
 | Norman Hub | IOT | `USW Pro Max 16 PoE` | 5 |
-| Hive Hub | IOT | `Basement Switch` | 8 |
 | Alarm module (i-on G2SM) | IOT | `Basement Switch` | 6 |
 | Garage Door camera (G5 Turret Ultra) | Cameras | `Garage Switch` | 5 |
 | Garage camera (AI Pro) | Cameras | `Garage Switch` | 7 |
@@ -341,7 +340,7 @@ The following devices are deliberately left out of the rule:
 
 - **The Everything Presence Lites and the Voice Assistants**, so that they can pull firmware.
 - **Tom's Office - AirGradient**, which has a local API but keeps its internet access.
-- **Cloud-dependent devices:** Nest Protect, Hive, the Eufy vacuum (its integration signs in to the Eufy cloud at every start), Netatmo, the Prusa cameras and the alarm module.
+- **Cloud-dependent devices:** Nest Protect, the Eufy vacuum (its integration signs in to the Eufy cloud at every start), Netatmo, the Prusa cameras and the alarm module.
 
 To change membership, edit the rule's `source.client_macs` in the UniFi UI (**Firewall**,
 **Policies**, **Block IOT No-Internet Devices**) or through the firewall tools, then flush the

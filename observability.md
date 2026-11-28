@@ -436,7 +436,7 @@ area, next to that area's alert rules, and the file records the folder.
 | `batteries.json` | `1cd4cd88-fa62-4059-9848-f6f6fdbe0ef9` | Home Assistant | Replaceable batteries: device count, how many are below 20%, low-battery warnings, offline battery sensors, the lowest level, and the ten lowest batteries. A regular expression on `entity` leaves out rechargeable devices (phones, tablets, the robot vacuums) |
 | `synology-nas-details.json` | `i55CRAlMk` | Synology | [Grafana.com dashboard 14284](https://grafana.com/grafana/dashboards/14284): system, disks, SMART, RAID, network and resources for one NAS, from the `integrations/snmp` job |
 | `synology-nas-overview.json` | `ZDXCZYrMk` | Synology | [Grafana.com dashboard 14364](https://grafana.com/grafana/dashboards/14364): one row of status per NAS |
-| `central-heating.json` | `eeasfye26sge8c` | Home Assistant | Two tabs. **Heating**: Hive thermostat, water heater and boiler status, with boiler runtime and radiator, boiler and outside temperatures. **Rooms**: one row per area, each with a time series of that area's temperature entities |
+| `central-heating.json` | `eeasfye26sge8c` | Home Assistant | Two tabs. **Heating**: house thermostat, hot water and boiler status, with boiler runtime and radiator, boiler and outside temperatures. **Rooms**: one row per area, each with a time series of that area's temperature entities |
 
 Select a single entity's series with `entity`, and aggregate `friendly_name` away with
 `max by (__name__, entity)`. The exporter puts `friendly_name` in the labels, so a rename starts

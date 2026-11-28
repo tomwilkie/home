@@ -161,10 +161,8 @@ with `ha_set_entity(entity_id, area_id="")` and let it inherit the device's area
 An older integration with `has_entity_name: false` opts out of composition. The `friendly_name`
 is the override if one is set, and otherwise whatever the integration builds, so no entity-side
 change gives it the `{Area} - {Device}` prefix, and a device rename can only avoid a stutter.
-Fix the integration instead. Hive was the one legacy integration here until the
-`tomwilkie/ha-hive` fork adopted `has_entity_name` in v0.1.5, after which its device went back
-to `Hallway - Thermostat` and its overrides were cleared, as described in
-[_Hive names compose_](history.md#2026-10-28-hive-names-compose).
+Fix the integration instead, as was done for Hive before it left for Zigbee2MQTT (see
+[_Hive names compose_](history.md#2026-10-28-hive-names-compose)).
 
 ### Entities with no device
 
