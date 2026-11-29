@@ -437,6 +437,7 @@ area, next to that area's alert rules, and the file records the folder.
 | `synology-nas-details.json` | `i55CRAlMk` | Synology | [Grafana.com dashboard 14284](https://grafana.com/grafana/dashboards/14284): system, disks, SMART, RAID, network and resources for one NAS, from the `integrations/snmp` job |
 | `synology-nas-overview.json` | `ZDXCZYrMk` | Synology | [Grafana.com dashboard 14364](https://grafana.com/grafana/dashboards/14364): one row of status per NAS |
 | `central-heating.json` | `eeasfye26sge8c` | Home Assistant | Two tabs. **Heating**: house thermostat, hot water and boiler status, with boiler runtime and radiator, boiler and outside temperatures. **Rooms**: one row per area, each with a time series of that area's temperature entities |
+| `cars.json` | `cars` | Home Assistant | A table with one row per car: registration styled as a number plate, make logo, tax due date and MOT expiry date, read from Home Assistant through the `home-assistant` Infinity datasource. See [_Cars dashboard_](#cars-dashboard) |
 
 Select a single entity's series with `entity`, and aggregate `friendly_name` away with
 `max by (__name__, entity)`. The exporter puts `friendly_name` in the labels, so a rename starts
@@ -525,6 +526,23 @@ gcx dashboards snapshot UID --panel PANEL_ID --var area=toms_office \
 - **A single-panel snapshot is the real check.** Pass `--panel` and a `--var` override, because a repeating panel renders empty at the dashboard level.
 - **Each call overwrites `<uid>-panel-<id>.png`,** so rename the file between renders when you compare two.
 - **Don't commit or share a full-dashboard snapshot.** It renders the datasource picker, which shows the stack slug, and the slug contains the street name. A single-panel snapshot does not show the picker.
+
+### Cars dashboard
+
+The DVLA sensors' registration, make and dates are text, and Home Assistant exports only numeric
+states to Prometheus, so `cars` reads them from Home Assistant's REST API instead. The
+`home-assistant` datasource (UID `home-assistant`) is an Infinity datasource whose base URL is
+Home Assistant's Nabu Casa remote URL, with a long-lived access token named
+`Grafana Cloud (Infinity)` as its bearer token. The token lives only in the datasource's secure
+settings, not in this repo or 1Password.
+
+- **The query fetches `/api/states` and filters it with JSONata** (the backend parser's `root_selector`), selecting each car's `sensor.garage_<reg>_make` entity, which carries every DVLA field as an attribute. The table lists the cars at render time, so the file holds no registration numbers and a new car appears with no change.
+- **The query returns each date as epoch milliseconds, and Grafana formats it** with the unit `time:D MMM YYYY`, so the date columns sort by date rather than alphabetically. A car with no MOT has no `motExpiryDate` attribute, so the query returns `null` for it and a value mapping shows `No MOT yet`. Return `null` rather than leave the key out: a missing key drops the column for that row and can fail the query.
+- **The DVLA returns no model,** so the dashboard shows only the make.
+- **The registration and make columns are HTML cells** (cell type **Markdown + HTML**), and the query builds the HTML. The registration is styled as a yellow rear plate with a UK band, with a space before the last three characters. That split is right for current, prefix and dateless plates but not for pre-1983 suffix plates such as `ABC 123D`.
+- **Each make shows its logo** from [`filippofilip95/car-logos-dataset`](https://github.com/filippofilip95/car-logos-dataset), at `logos/optimized/<make>.png`, where `<make>` is the DVLA make in lower case with spaces as hyphens. A make the dataset doesn't have shows its name as the image's alt text. The logos sit on a white tile, because several are black and vanish on the dark theme.
+- **To rotate the token,** delete `Grafana Cloud (Infinity)` under the Home Assistant profile's **Security** tab, create a new one, and paste it into the datasource's **Bearer token** field.
+- **A render shows the registration numbers,** so don't commit or share a snapshot of this dashboard.
 
 ### How the Rooms tab derives the area
 

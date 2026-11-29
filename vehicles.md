@@ -7,6 +7,9 @@ Assistant and adds the tax and MOT dates to the personal calendar.
 Registration numbers are personal data, so this document doesn't list them, and they must not
 appear in any committed file. See the [PII and secrets policy](CLAUDE.md#pii-and-secrets-policy).
 
+The [_Cars dashboard_](observability.md#cars-dashboard) in Grafana shows each car's
+registration, make, tax due date and MOT expiry date.
+
 ## Rules
 
 - **Each car has its own config entry.** The integration takes one registration number per

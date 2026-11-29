@@ -1,0 +1,220 @@
+{
+  "dashboard": {
+    "annotations": {
+      "list": []
+    },
+    "editable": true,
+    "graphTooltip": 0,
+    "id": 356744674230272,
+    "links": [],
+    "panels": [
+      {
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "home-assistant"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "custom": {
+              "align": "auto",
+              "cellOptions": {
+                "type": "auto"
+              }
+            }
+          },
+          "overrides": [
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "Registration"
+              },
+              "properties": [
+                {
+                  "id": "custom.cellOptions",
+                  "value": {
+                    "type": "markdown"
+                  }
+                }
+              ]
+            },
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "Make"
+              },
+              "properties": [
+                {
+                  "id": "custom.cellOptions",
+                  "value": {
+                    "type": "markdown"
+                  }
+                }
+              ]
+            },
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "Tax due"
+              },
+              "properties": [
+                {
+                  "id": "unit",
+                  "value": "time:D MMM YYYY"
+                },
+                {
+                  "id": "mappings",
+                  "value": [
+                    {
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "Unknown"
+                        }
+                      },
+                      "type": "special"
+                    }
+                  ]
+                },
+                {
+                  "id": "custom.align",
+                  "value": "left"
+                }
+              ]
+            },
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "MOT expires"
+              },
+              "properties": [
+                {
+                  "id": "unit",
+                  "value": "time:D MMM YYYY"
+                },
+                {
+                  "id": "mappings",
+                  "value": [
+                    {
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "text": "No MOT yet"
+                        }
+                      },
+                      "type": "special"
+                    }
+                  ]
+                },
+                {
+                  "id": "custom.align",
+                  "value": "left"
+                }
+              ]
+            }
+          ]
+        },
+        "gridPos": {
+          "h": 12,
+          "w": 24,
+          "x": 0,
+          "y": 0
+        },
+        "id": 1,
+        "options": {
+          "cellHeight": "lg",
+          "footer": {
+            "show": false
+          },
+          "showHeader": true,
+          "sortBy": [
+            {
+              "desc": false,
+              "displayName": "Registration"
+            }
+          ]
+        },
+        "targets": [
+          {
+            "datasource": {
+              "type": "yesoreyeram-infinity-datasource",
+              "uid": "home-assistant"
+            },
+            "format": "table",
+            "parser": "backend",
+            "refId": "A",
+            "root_selector": "$[$match(entity_id, /^sensor\\.garage_.*_make$/)].{\"Registration\": \"<span style=\\\"display:inline-block;background:#FFD307;color:#000;border:2px solid #000;border-radius:4px;padding:2px 10px 2px 0;font-family:Arial Narrow,Arial,sans-serif;font-weight:bold;font-size:20px;letter-spacing:1px;line-height:28px;white-space:nowrap\\\"><span style=\\\"display:inline-block;background:#00309A;color:#fff;font-size:10px;padding:0 4px;margin-right:8px;border-radius:2px 0 0 2px;vertical-align:top;line-height:28px\\\">UK</span>\" & $substring(attributes.registrationNumber, 0, $length(attributes.registrationNumber) - 3) & \" \" & $substring(attributes.registrationNumber, -3) & \"</span>\", \"Make\": \"<img src=\\\"https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/optimized/\" & $lowercase($replace(attributes.make, \" \", \"-\")) & \".png\\\" alt=\\\"\" & attributes.make & \"\\\" title=\\\"\" & attributes.make & \"\\\" style=\\\"height:28px;max-width:90px;object-fit:contain;background:#fff;padding:2px 8px;border-radius:4px;vertical-align:middle\\\">\", \"Tax due\": $exists(attributes.taxDueDate) ? $toMillis(attributes.taxDueDate) : null, \"MOT expires\": $exists(attributes.motExpiryDate) ? $toMillis(attributes.motExpiryDate) : null}",
+            "source": "url",
+            "type": "json",
+            "url": "/api/states",
+            "url_options": {
+              "method": "GET"
+            }
+          }
+        ],
+        "title": "Cars",
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "indexByName": {
+                "MOT expires": 3,
+                "Make": 1,
+                "Registration": 0,
+                "Tax due": 2
+              }
+            }
+          }
+        ],
+        "type": "table"
+      }
+    ],
+    "refresh": "",
+    "schemaVersion": 41,
+    "tags": [
+      "vehicles"
+    ],
+    "templating": {
+      "list": []
+    },
+    "time": {
+      "from": "now-24h",
+      "to": "now"
+    },
+    "timezone": "browser",
+    "title": "Cars",
+    "uid": "cars",
+    "version": 8
+  },
+  "meta": {
+    "annotationsPermissions": {
+      "dashboard": {
+        "canAdd": true,
+        "canDelete": true,
+        "canEdit": true
+      }
+    },
+    "apiVersion": "v0alpha1",
+    "canAdmin": true,
+    "canDelete": true,
+    "canEdit": true,
+    "canSave": true,
+    "canStar": true,
+    "created": "2026-11-26T20:49:30Z",
+    "createdBy": "tomwilkiepersonal",
+    "expires": "0001-01-01T00:00:00Z",
+    "folderId": 4339315371155456,
+    "folderTitle": "Home Assistant",
+    "folderUid": "home-assistant",
+    "folderUrl": "/dashboards/f/home-assistant/home-assistant",
+    "hasAcl": false,
+    "isFolder": false,
+    "provisioned": false,
+    "provisionedExternalId": "",
+    "slug": "cars",
+    "type": "db",
+    "updated": "2026-11-29T14:01:51Z",
+    "updatedBy": "tomwilkiepersonal",
+    "url": "/d/cars/cars",
+    "version": 8
+  }
+}
