@@ -39,7 +39,7 @@ players and to change player settings such as `tts_pre_announce`.
 
 ### Setup
 
-- **Endpoint:** `http://192.168.0.12:8095/mcp/v1` on the Music Assistant add-on's public port. It is reachable only from the LAN, so cloud environments don't get it.
+- **Endpoint:** `http://192.168.0.12:8095/mcp/v1` on the Music Assistant add-on's public port. It is reachable directly only from the LAN. Cloud environments and claude.ai reach it through the Cloudflare portal described in [_Remote access through Cloudflare_](#remote-access-through-cloudflare).
 - **Auth:** a bearer token from Music Assistant, sent as an `Authorization` header. The Music Assistant config entry's token in Home Assistant is rejected on port 8095.
 - **Scope:** add the server at local scope, so that the token stays in `~/.claude.json` and out of the repo's `.mcp.json`. Name it `ma`, which sets the tool prefix:
 
@@ -49,6 +49,24 @@ players and to change player settings such as `tts_pre_announce`.
   ```
 
   Replace `MA_TOKEN` with the token. After you add the server, run `/reload-plugins` or restart Claude Code.
+
+### Remote access through Cloudflare
+
+A Cloudflare MCP server portal serves Music Assistant's MCP server to claude.ai connectors and
+Claude Code cloud environments, without publishing Music Assistant or Home Assistant on the
+internet. Its parts are the following:
+
+- **Tunnel:** a remotely managed Cloudflare Tunnel named `home-assistant`, run by the [Cloudflared app](https://github.com/homeassistant-apps/app-cloudflared) with only its `tunnel_token` option set. With a token, the app ignores every other option, so it publishes nothing on its own. The token is in the tunnel's page in the Cloudflare dashboard.
+- **Route:** a private CIDR route for `172.30.32.1/32`, the Supervisor bridge address of the Home Assistant host, and no public hostname. Use an IP route rather than a private hostname route, because Gateway can filter a hostname only on port 443 and the port filter in the next item needs an IP.
+- **Gateway network policies:** one allows `172.30.32.1` on port 8095, and the next blocks every other port on that address. Keep them in that order. The route reaches the whole host, so without the block policy the portal could also reach Home Assistant on 8123, the Music Assistant panel on 8094 and AdGuard.
+- **MCP server:** `http://172.30.32.1:8095/mcp/v1`, with **Route traffic through Cloudflare Gateway** on and bearer authentication. The bearer token is a Music Assistant long-lived token named `Cloudflare MCP portal`, which lives only in the Cloudflare dashboard. To rotate it, create a token in Music Assistant, paste it into the server's settings in Cloudflare, then delete the old one.
+- **Portal:** on a custom domain in the Zero Trust dashboard (**Access controls** → **MCP Portals**), with managed OAuth and `https://claude.ai/api/mcp/auth_callback` in **Allowed redirect URIs**. Connect a client to the portal URL with `/mcp` on the end.
+- **Access policies:** the portal and the Music Assistant server each need their own policy that allows only Tom's email. A server with no policy fails sign-in with "No allowed servers available, check your Zero Trust policies".
+
+Leave Music Assistant's web server listening on all addresses (`bind_ip` `0.0.0.0`). Binding it to
+one address makes Music Assistant advertise that address to speakers, which breaks artwork and the
+Sendspin web player. Keep `require_auth` on in the MCP plugin, because port 8095 stays reachable
+from the LAN.
 
 ### Operating notes
 
