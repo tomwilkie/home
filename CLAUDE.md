@@ -10,7 +10,8 @@ configs are the exceptions: this repo is their source of truth.
 
 @access-home-assistant.md is loaded with this file. It covers how to reach Home Assistant (the
 `ha_*` MCP tools, `hass-cli`, the REST API via `scripts/ha-api`, SSH to the host and the
-`.storage` registries), Music Assistant (the `ma` MCP server), the UniFi gateway (the `unifi-network` and `unifi-protect` MCP plugins,
+`.storage` registries), Music Assistant (the `ma` MCP server, and the Cloudflare tunnel and MCP portal that serve it to
+claude.ai and cloud sessions), the UniFi gateway (the `unifi-network` and `unifi-protect` MCP plugins,
 `scripts/unifi-ssh`) and Grafana Cloud (`gcx`), with each tool's quirks.
 
 None of the following documents is loaded for you. Each is the rules for one area, and you must
