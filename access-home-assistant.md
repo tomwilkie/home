@@ -39,7 +39,7 @@ players and to change player settings such as `tts_pre_announce`.
 
 ### Setup
 
-- **Endpoint:** `http://192.168.0.12:8095/mcp/v1` on the Music Assistant add-on's public port. It is reachable directly only from the LAN. Cloud environments and claude.ai reach it through the Cloudflare portal described in [_Remote access through Cloudflare_](#remote-access-through-cloudflare).
+- **Endpoint:** `http://192.168.0.12:8095/mcp/v1` on the Music Assistant add-on's public port. It is reachable directly only from the LAN. Cloud environments and claude.ai reach it through the [_Cloudflare MCP portal_](#cloudflare-mcp-portal).
 - **Auth:** a bearer token from Music Assistant, sent as an `Authorization` header. The Music Assistant config entry's token in Home Assistant is rejected on port 8095.
 - **Scope:** add the server at local scope, so that the token stays in `~/.claude.json` and out of the repo's `.mcp.json`. Name it `ma`, which sets the tool prefix:
 
@@ -50,29 +50,43 @@ players and to change player settings such as `tts_pre_announce`.
 
   Replace `MA_TOKEN` with the token. After you add the server, run `/reload-plugins` or restart Claude Code.
 
-### Remote access through Cloudflare
-
-A Cloudflare MCP server portal serves Music Assistant's MCP server to claude.ai connectors and
-Claude Code cloud environments, without publishing Music Assistant or Home Assistant on the
-internet. Its parts are the following:
-
-- **Tunnel:** a remotely managed Cloudflare Tunnel named `home-assistant`, run by the [Cloudflared app](https://github.com/homeassistant-apps/app-cloudflared) with only its `tunnel_token` option set. With a token, the app ignores every other option, so it publishes nothing on its own. The token is in the tunnel's page in the Cloudflare dashboard.
-- **Route:** a private CIDR route for `172.30.32.1/32`, the Supervisor bridge address of the Home Assistant host, and no public hostname. Use an IP route rather than a private hostname route, because Gateway can filter a hostname only on port 443 and the port filter in the next item needs an IP.
-- **Gateway network policies:** one allows `172.30.32.1` on port 8095, and the next blocks every other port on that address. Keep them in that order. The route reaches the whole host, so without the block policy the portal could also reach Home Assistant on 8123, the Music Assistant panel on 8094 and AdGuard.
-- **MCP server:** `http://172.30.32.1:8095/mcp/v1`, with **Route traffic through Cloudflare Gateway** on and bearer authentication. The bearer token is a Music Assistant long-lived token named `Cloudflare MCP portal`, which lives only in the Cloudflare dashboard. To rotate it, create a token in Music Assistant, paste it into the server's settings in Cloudflare, then delete the old one.
-- **Portal:** on a custom domain in the Zero Trust dashboard (**Access controls** → **MCP Portals**), with managed OAuth and `https://claude.ai/api/mcp/auth_callback` in **Allowed redirect URIs**. Connect a client to the portal URL with `/mcp` on the end.
-- **Access policies:** the portal and the Music Assistant server each need their own policy that allows only Tom's email. A server with no policy fails sign-in with "No allowed servers available, check your Zero Trust policies".
-
-Leave Music Assistant's web server listening on all addresses (`bind_ip` `0.0.0.0`). Binding it to
-one address makes Music Assistant advertise that address to speakers, which breaks artwork and the
-Sendspin web player. Keep `require_auth` on in the MCP plugin, because port 8095 stays reachable
-from the LAN.
-
 ### Operating notes
 
 - **Players are addressed by `player_id`,** which is the `unique_id` of the Home Assistant proxy entity. `players_list_players` hides disabled and unavailable players unless you pass `include_disabled` and `include_unavailable`.
 - **`config_get_entries` lists the keys a player accepts.** `config_set_player_value` and `config_save_player` reject any other key, and take `dry_run: true` to return a diff without saving.
 - **The player name is not a config key,** so the MCP server cannot rename a player, and it cannot enable or disable one either. Rename a player in the Music Assistant web UI, or use the internal WebSocket described in [_Remove a Music Assistant player_](dashboards.md#remove-a-music-assistant-player).
+
+## Cloudflare MCP portal
+
+A Cloudflare MCP server portal serves the Music Assistant and UniFi MCP servers to claude.ai
+connectors and Claude Code cloud environments, without publishing any of them, or Home Assistant,
+on the internet. Its parts are the following:
+
+- **Tunnel:** a remotely managed Cloudflare Tunnel named `home-assistant`, run by the [Cloudflared app](https://github.com/homeassistant-apps/app-cloudflared) with only its `tunnel_token` option set. With a token, the app ignores every other option, so it publishes nothing on its own. The token is in the tunnel's page in the Cloudflare dashboard.
+- **Routes:** private routes only, and no public hostname. Each route reaches only what one MCP server needs:
+  - A CIDR route for `172.30.32.1/32`, the Supervisor bridge address of the Home Assistant host, for Music Assistant. Use an IP route here rather than a hostname route, because Gateway can filter a hostname only on port 443 and the port filter in the next item needs an IP.
+  - A hostname route for `39e0dbb4-unifi-mcp.local.hass.io`, the UniFi MCP app's container, which runs nothing else. Don't widen it to `*.local.hass.io`: a wildcard reaches Home Assistant, the Supervisor API and every other app on any port, and Gateway can't port-filter a hostname route.
+- **Gateway network policies:** one allows `172.30.32.1` on port 8095, and the next blocks every other port on that address. Keep them in that order. The host route reaches the whole host, so without the block policy the portal could also reach Home Assistant on 8123, the Music Assistant panel on 8094 and AdGuard.
+- **MCP servers:** each has **Route traffic through Cloudflare Gateway** on and bearer authentication, with its token stored only in the Cloudflare dashboard:
+
+  | Server | URL | Bearer token |
+  |---|---|---|
+  | Music Assistant | `http://172.30.32.1:8095/mcp/v1` | A Music Assistant long-lived token named `Cloudflare MCP portal` |
+  | UniFi Network | `http://39e0dbb4-unifi-mcp.local.hass.io:3000/mcp` | The UniFi MCP app's `http_auth_token` option |
+  | UniFi Protect | `http://39e0dbb4-unifi-mcp.local.hass.io:3001/mcp` | The same `http_auth_token` |
+
+  To rotate a token, create the new one, paste it into each server that uses it in Cloudflare, then revoke the old one. A new `http_auth_token` takes effect when the UniFi MCP app restarts, so update both UniFi servers straight after.
+- **Portal:** on a custom domain in the Zero Trust dashboard (**Access controls** → **MCP Portals**), with managed OAuth and `https://claude.ai/api/mcp/auth_callback` in **Allowed redirect URIs**. Connect a client to the portal URL with `/mcp` on the end.
+- **Access policies:** the portal and each server need their own policy that allows only Tom's email. A server with no policy fails sign-in with "No allowed servers available, check your Zero Trust policies".
+
+Leave Music Assistant's web server listening on all addresses (`bind_ip` `0.0.0.0`). Binding it to
+one address makes Music Assistant advertise that address to speakers, which breaks artwork and the
+Sendspin web player. Keep `require_auth` on in Music Assistant's MCP plugin, because port 8095
+stays reachable from the LAN.
+
+The UniFi servers include write tools for the firewall, WLANs and Protect, and the portal offers
+them to every claude.ai chat and cloud session. Turn off tools that no session needs in the
+portal's tool list.
 
 ## Home Assistant CLI
 
@@ -138,6 +152,7 @@ Network and UniFi Protect. Two MCP plugin servers from the
 
 ### Setup
 
+- **Remote access:** the [UniFi MCP app](https://github.com/tomwilkie/home-assistant-addons/tree/main/unifi_mcp) on Home Assistant runs the Network and Protect servers for claude.ai and cloud sessions, through the [_Cloudflare MCP portal_](#cloudflare-mcp-portal). The rest of this section covers the local plugins.
 - **Install** through the Claude Code plugin marketplace: `/plugin marketplace add sirkirby/unifi-mcp`, then `/plugin install unifi-protect@unifi-plugins` and `unifi-network@unifi-plugins`.
 - **Auth** uses a dedicated local admin account on the UDM (**Admins & Users**, **Restrict to Local Access Only**, no MFA), not a Ubiquiti cloud account.
 - **Credentials** live in the plugin options, not the shell environment. From plugin 1.0.0 the launcher sets every `UNIFI_NETWORK_*` and `UNIFI_PROTECT_*` variable from the saved options, so an exported variable is overridden with an empty value and the server starts in setup mode with only a setup-status tool. Review or change the options with `/plugin`, then the plugin name, then **Configure options**: host `192.168.0.1`, the local admin username, and the password and API key in masked fields that go to the macOS keychain. Keep `UNIFI_API_KEY` exported for the raw API `curl` commands in this document. After an options change, run `/reload-plugins`; `/mcp reconnect` keeps the options the session started with.
