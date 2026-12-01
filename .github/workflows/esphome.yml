@@ -44,6 +44,6 @@ jobs:
           boiler_ota_password: ci-ota-password
           boiler_api_encryption_key: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
           SECRETS
-      - uses: esphome/build-action@v8.1.0
+      - uses: esphome/build-action@v8.2.0
         with:
           yaml-file: esphome/boiler-monitor/boiler-monitor.yaml
