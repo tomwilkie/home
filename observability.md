@@ -373,6 +373,8 @@ series and stream carries `instance="NAS"`.
 - **The node exporter ignores DSM's `@` system folders.** DSM mounts `@docker` and, under `@appdata/ContainerManager/all_shares`, every shared folder a second time, so `mount_points_exclude` drops `/volume<n>/@…` to keep one `node_filesystem_*` series per volume.
 - **The systemd journal is not read.** DSM runs syslog-ng, which writes the same lines to `/var/log`, and the journal is volatile. `bash_*.log` is excluded, because `bash_history.log` records every user's shell commands.
 - **The file tail starts at the end of each file** (`tail_from_end`), so a first start does not ship each file's history.
+- **Alloy's HTTP server listens on `127.0.0.1:12345` only.** The UI and API have no auth, and with host networking any other address puts them on the LAN. SSH port forwarding is off for `twilkie` on DSM, so query the API on the NAS itself, for example `ssh twilkie@NAS.local curl -s localhost:12345/-/ready`.
+- **The container mounts `/var/run/docker.sock` and `/run/udev`, and nothing else from `/var/run`.** cAdvisor, Docker discovery and the container log source need only the socket, and the node exporter's diskstats collector reads device properties from `/run/udev/data`. The socket still gives the container control of Docker, whatever the mount mode, which is one more reason the HTTP server stays on localhost.
 
 ### DSM SNMP
 
