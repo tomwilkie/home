@@ -208,6 +208,28 @@ automations and dashboards needed no edits.
 The room list was empty after setup and after a reload with the fork removed, and is expected to
 arrive after the vacuum's next run.
 
+### 2026-12-06: Camera port hardening
+
+The r/UnifiProtect post
+[_Don't forget to limit access to your network if your cables are outside_](https://www.reddit.com/r/UnifiProtect/comments/1yc5pb7/dont_forget_to_limit_access_to_your_network_if/)
+pointed out that an outdoor camera cable is a way onto the network, and its comments recommended blocking tagged VLANs on camera ports, **Lock Port to UniFi Device** and
+disabling unused ports. An audit against that list found the VLAN, the firewall zone, the
+internet block and port isolation already in place, and the following gaps:
+
+- **Tagged VLANs:** `Garage Switch` ports 5 and 7 and `Basement Switch` port 3 had `tagged_vlan_mgmt: auto`, which allows every network. They were set to `block_all`. Every camera stayed connected and recording.
+- **Unused ports:** `Garage Switch` ports 1, 2, 3, 4, 6 and 10 had no link and were disabled. The first attempt sent `forward: disabled`, which the controller rewrote to `all`. The field the UI writes is `port_security_enabled: true` with no MAC addresses, found by reading the Network web app's code on the gateway.
+- **Stale override:** `Basement Switch` port 8 was still set to IOT with isolation for a device that had been removed. Its override was deleted.
+- **Port lock:** not applied. Neither `USWED37` switch reports `switch_caps.feature_caps2`, which the UI checks before it offers the lock, and Port Manager confirmed it: a camera port's **Port Security** section holds only **Port Isolation**, while a `USW Pro Max 16 PoE` port also lists **Lock Port to UniFi Device**, **MAC Address Filter** and **Client Authentication (802.1X)**.
+
+Port Manager also showed "Port Isolation cannot block traffic between port 1-4 and 5-9 on this
+device" on the `USWED37` switches. The cameras on the `Garage Switch` share a group. On the
+`Basement Switch` the camera and the alarm module are in different groups, but they are on
+different VLANs, so the firewall separates them.
+
+Shrinking the Cameras DHCP pool to the number of cameras, which the post also did, was rejected.
+The rules are in [_Wired port hardening_](network-security.md#wired-port-hardening) and
+[_Switch port overrides_](access-home-assistant.md#switch-port-overrides).
+
 ## Network
 
 ### 2026-11-11: Wi-Fi channel plan

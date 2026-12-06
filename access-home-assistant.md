@@ -167,6 +167,18 @@ Network and UniFi Protect. Two MCP plugin servers from the
 - **Find a wired device's switch and port** with `unifi_get_client_details(mac_address, summary=false)`, which returns `sw_mac`, `sw_port` and `last_uplink_name`. Read port isolation from `unifi_get_switch_ports(device_mac)` in `port_overrides[].isolation`.
 - **Update a WLAN or network** with `unifi_update_wlan` or `unifi_update_network`. Both take the changed fields inside an `update_data` object, for example `update_data: {l2_isolation: true}`.
 
+### Switch port overrides
+
+A switch's per-port settings are its `port_overrides` array, and a port with no entry uses the
+defaults. The following notes cover reading and writing it:
+
+- **`unifi_set_switch_port_profile` replaces the whole array.** Read the current overrides with `unifi_get_switch_ports`, change the entries you need, and send every entry back. A port you leave out reverts to the defaults, which is also how to reset one port.
+- **The tool passes fields through unchecked,** and the controller drops or rewrites what it does not accept without an error. After a write, wait for the switch to finish provisioning (`state` `1`), then read `port_overrides` and `port_table` back from `GET /proxy/network/api/s/default/stat/device/SWITCH_MAC` with the API key.
+- **To block tagged VLANs,** set `forward: native` and `tagged_vlan_mgmt: block_all`.
+- **To disable a port,** set `port_security_enabled: true` with an empty `port_security_mac_address`. The controller then stores `forward: disabled`, and `port_table` shows `enable: false`. Sending `forward: disabled` on its own does nothing: the controller rewrites it to `all`.
+- **To lock a port to a UniFi device,** set `trusted_port_mac` to the device's MAC address. The UI offers the setting only on a switch whose `switch_caps.feature_caps2` advertises it.
+- **For any other field name, read the Network web app** on the gateway, under `/usr/lib/unifi/webapps/ROOT/app-unifi/react/js`. The UI's labels are in `data/locales/en`, and the code that builds a port override names each field.
+
 ### Firewall tools
 
 The VLAN and firewall design is in [network-security.md](network-security.md). The following
