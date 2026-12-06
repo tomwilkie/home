@@ -11,7 +11,8 @@ configs are the exceptions: this repo is their source of truth.
 @access-home-assistant.md is loaded with this file. It covers how to reach Home Assistant (the
 `ha_*` MCP tools, `hass-cli`, the REST API via `scripts/ha-api`, SSH to the host and the
 `.storage` registries), Music Assistant (the `ma` MCP server), the UniFi gateway (the `unifi-network` and `unifi-protect` MCP plugins,
-`scripts/unifi-ssh`), the Cloudflare tunnel and MCP portal that serve the Music Assistant and
+`scripts/unifi-ssh`), remote access to Home Assistant through the Cloudflare tunnel and its WAF
+rules, the Cloudflare tunnel and MCP portal that serve the Home Assistant, Music Assistant and
 UniFi MCP servers to claude.ai and cloud sessions, and Grafana Cloud (`gcx`), with each tool's
 quirks.
 

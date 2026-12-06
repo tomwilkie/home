@@ -6,14 +6,14 @@ description: >
   TRIGGER THIS SKILL WHEN:
   - An MCP tool does not exist for the needed operation (for example, creating a new integration config entry such as a new adaptive lighting instance)
   - You need to drive a multi-step Home Assistant config entry flow (start flow, submit steps, confirm)
-  - You need to call a Home Assistant REST API endpoint not exposed by any mcp__claude_ai_ha-mcp__* tool
+  - You need to call a Home Assistant REST API endpoint not exposed by any mcp__claude_ai_Home__home-assistant_* tool
 ---
 
 # ha-api
 
 `scripts/ha-api` is a thin wrapper around `curl` for the Home Assistant REST API.
 
-Prefer an MCP tool (`mcp__claude_ai_ha-mcp__*`) when one covers the operation. Use
+Prefer an MCP tool (`mcp__claude_ai_Home__home-assistant_*`) when one covers the operation. Use
 `scripts/ha-api` only when none does.
 
 ## Usage
@@ -29,7 +29,7 @@ scripts/ha-api API_PATH [CURL_FLAGS...]
 The script reads the URL and token from `HASS_SERVER` and `HASS_TOKEN`, the same environment
 variables as `hass-cli` (see [_Home Assistant CLI_](../../../access-home-assistant.md#home-assistant-cli)),
 and accepts `HOMEASSISTANT_URL` and `HOMEASSISTANT_TOKEN` as a fallback. The token is a
-long-lived access token: the MCP connector's OAuth sign-in cannot be used here. Keep the
+long-lived access token: the MCP portal's sign-in cannot be used here. Keep the
 credentials in the shell environment, not in files in this repo.
 
 To read a resource, pass the path:

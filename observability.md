@@ -534,9 +534,12 @@ gcx dashboards snapshot UID --panel PANEL_ID --var area=toms_office \
 The DVLA sensors' registration, make and dates are text, and Home Assistant exports only numeric
 states to Prometheus, so `cars` reads them from Home Assistant's REST API instead. The
 `home-assistant` datasource (UID `home-assistant`) is an Infinity datasource whose base URL is
-Home Assistant's Nabu Casa remote URL, with a long-lived access token named
+Home Assistant's external URL, with a long-lived access token named
 `Grafana Cloud (Infinity)` as its bearer token. The token lives only in the datasource's secure
 settings, not in this repo or 1Password.
+
+- **The datasource's allowed hosts must list the base URL,** so change both together. `gcx datasources update` replaces the whole datasource: keep the `secure` block from `gcx datasources get` in the manifest, which keeps the stored token.
+- **Grafana Cloud sends the query from AWS in Germany,** and the WAF blocks other countries, so the country rule in [_Remote access_](access-home-assistant.md#remote-access) carries an exception for `/api/states`. If the panel fails with `403 Forbidden`, check that exception against the blocked request in Cloudflare's security events.
 
 - **The query fetches `/api/states` and filters it with JSONata** (the backend parser's `root_selector`), selecting each car's `sensor.garage_<reg>_make` entity, which carries every DVLA field as an attribute. The table lists the cars at render time, so the file holds no registration numbers and a new car appears with no change.
 - **The query returns each date as epoch milliseconds, and Grafana formats it** with the unit `time:D MMM YYYY`, so the date columns sort by date rather than alphabetically. A car with no MOT has no `motExpiryDate` attribute, so the query returns `null` for it and a value mapping shows `No MOT yet`. Return `null` rather than leave the key out: a missing key drops the column for that row and can fail the query.
