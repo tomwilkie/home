@@ -15,7 +15,7 @@ Rename the devices and entities in a Home Assistant area so that they comply wit
 
 Usage: `/rename-entities [AREA_DISPLAY_NAME | DEVICE_NAME]`
 
-Don't use SSH at any point. Renames go through the `mcp__claude_ai_ha-mcp__*` tools. The one
+Don't use SSH at any point. Renames go through the `mcp__claude_ai_Home__home-assistant_*` tools. The one
 step that touches files is the dashboard fix, which edits the YAML in this repo and pushes it
 with `hass-cli`.
 
@@ -41,7 +41,7 @@ Choose the path from what the user asked for:
 Each subagent receives the device name, `device_id`, area display name and `area_id`. Use the
 default model, not Haiku. The subagent does the following:
 
-1. Calls `ToolSearch` with the query `select:mcp__claude_ai_ha-mcp__ha_get_device,mcp__claude_ai_ha-mcp__ha_set_entity` to load the tool schemas. It uses only these MCP tools: no shell commands, no `hass-cli` and no file writes.
+1. Calls `ToolSearch` with the query `select:mcp__claude_ai_Home__home-assistant_ha_get_device,mcp__claude_ai_Home__home-assistant_ha_set_entity` to load the tool schemas. It uses only these MCP tools: no shell commands, no `hass-cli` and no file writes.
 2. Checks that the device name follows the convention.
 3. Calls `ha_get_device(device_id="DEVICE_ID")` to list the entities.
 4. Checks each entity:

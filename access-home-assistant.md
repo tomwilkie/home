@@ -5,7 +5,8 @@ the operating quirks of each tool.
 
 ## Home Assistant MCP server
 
-To read and write live Home Assistant configuration, use the `mcp__claude_ai_ha-mcp__*` tools.
+To read and write live Home Assistant configuration, use the
+`mcp__claude_ai_Home__home-assistant_*` tools.
 The server is [`ha-mcp`](https://github.com/homeassistant-ai/ha-mcp), the unofficial Home
 Assistant MCP server, and its tools are the `ha_*` family (`ha_get_state`, `ha_set_entity`,
 `ha_get_integration`, `ha_search`, `ha_config_get_dashboard`).
@@ -13,14 +14,15 @@ Assistant MCP server, and its tools are the `ha_*` family (`ha_get_state`, `ha_s
 ### Setup
 
 ha-mcp runs inside Home Assistant as the `ha_mcp_tools` custom component from HACS, and reaches
-Claude Code as a claude.ai connector rather than as a local MCP server. One connector serves
-terminal sessions and Claude Code cloud environments, with nothing to configure per machine.
+Claude Code through the [_Cloudflare MCP portal_](#cloudflare-mcp-portal) rather than as a local
+MCP server. The portal is one claude.ai connector, which serves terminal sessions, claude.ai and
+Claude Code cloud environments, with nothing to configure per machine.
 
-- **Endpoint:** a Home Assistant webhook, `https://<your-ha-external-host>/api/webhook/<your-webhook-id>`. It is the connect URL on the integration entry's **Configure** screen. Don't put a port in it, not even `:443`, because any port breaks remote MCP clients.
-- **Auth:** the entry's **Authentication mode** is `ha_auth`. Home Assistant is the OAuth server, and clients sign in with an administrator account. A request without a token gets `401` and an OAuth challenge, so the URL alone is not a credential. Don't switch back to `none`, where the URL is the credential, because the endpoint is internet-facing.
-- **Connector:** a custom connector named `ha-mcp`, added at [claude.ai/customize/connectors](https://claude.ai/customize/connectors). The name sets the tool prefix. To re-authorise, reconnect it on claude.ai, not with `/mcp`.
+- **Listener:** the **HA-MCP Server** entry serves MCP on port 9584 of the Home Assistant host (its `server_port` option), under a secret path that begins `private_`. The path is the only credential and the listener binds every address, so the LAN can reach it too. Don't commit the path: write `<secret-path>` instead (see the [PII and secrets policy](CLAUDE.md#pii-and-secrets-policy)).
+- **Webhook:** the entry's `enable_webhook` option is off, so Home Assistant's public URL doesn't serve MCP. Leave it off, because the webhook endpoint is internet-facing and the portal doesn't need it.
+- **Connector:** the portal's connector on claude.ai is named `Home`, and the portal's server ID is `home-assistant`. Together they set the tool prefix. To re-authorise, reconnect the connector on claude.ai, not with `/mcp`.
 - **Startup:** terminal sessions fetch connectors at startup, so restart Claude Code after you add or re-authorise the connector. Connectors only load when Claude Code is logged in with a claude.ai subscription, not when `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` or `apiKeyHelper` is in use.
-- **No `.mcp.json`:** don't add Home Assistant to a project `.mcp.json`. It duplicates every tool under a second prefix, the connect URL must not be committed (see the [PII and secrets policy](CLAUDE.md#pii-and-secrets-policy)), and OAuth tokens from `/mcp` stay in the local macOS Keychain, so they don't reach a cloud environment.
+- **No `.mcp.json`:** don't add Home Assistant to a project `.mcp.json`. It duplicates every tool under a second prefix, and the secret path must not be committed.
 
 ### Operating notes
 
@@ -58,19 +60,20 @@ players and to change player settings such as `tts_pre_announce`.
 
 ## Cloudflare MCP portal
 
-A Cloudflare MCP server portal serves the Music Assistant and UniFi MCP servers to claude.ai
-connectors and Claude Code cloud environments, without publishing any of them, or Home Assistant,
-on the internet. Its parts are the following:
+A Cloudflare MCP server portal serves the Home Assistant, Music Assistant and UniFi MCP servers
+to claude.ai connectors, terminal sessions and Claude Code cloud environments, without publishing
+any of them on the internet. Its parts are the following:
 
 - **Tunnel:** a remotely managed Cloudflare Tunnel named `home-assistant`, run by the [Cloudflared app](https://github.com/homeassistant-apps/app-cloudflared) with only its `tunnel_token` option set. With a token, the app ignores every other option, so it publishes nothing on its own. The token is in the tunnel's page in the Cloudflare dashboard.
-- **Routes:** private routes only, and no public hostname. Each route reaches only what one MCP server needs:
-  - A CIDR route for `172.30.32.1/32`, the Supervisor bridge address of the Home Assistant host, for Music Assistant. Use an IP route here rather than a hostname route, because Gateway can filter a hostname only on port 443 and the port filter in the next item needs an IP.
+- **Routes:** private routes only for the portal. The tunnel's one published route is Home Assistant's own web UI, described in [_Remote access_](#remote-access). Each private route reaches only what one MCP server needs:
+  - A CIDR route for `172.30.32.1/32`, the Supervisor bridge address of the Home Assistant host, for Home Assistant and Music Assistant. Use an IP route here rather than a hostname route, because Gateway can filter a hostname only on port 443 and the port filter in the next item needs an IP.
   - A hostname route for `39e0dbb4-unifi-mcp.local.hass.io`, the UniFi MCP app's container, which runs nothing else. Don't widen it to `*.local.hass.io`: a wildcard reaches Home Assistant, the Supervisor API and every other app on any port, and Gateway can't port-filter a hostname route.
-- **Gateway network policies:** one allows `172.30.32.1` on port 8095, and the next blocks every other port on that address. Keep them in that order. The host route reaches the whole host, so without the block policy the portal could also reach Home Assistant on 8123, the Music Assistant panel on 8094 and AdGuard.
-- **MCP servers:** each has **Route traffic through Cloudflare Gateway** on and bearer authentication, with its token stored only in the Cloudflare dashboard:
+- **Gateway network policies:** `Allow MA MCP` and `Allow HA MCP` allow `172.30.32.1` on ports 8095 and 9584, and `Block rest of HA host` blocks every other port on that address. Keep the block after the two allows. The host route reaches the whole host, so without the block policy the portal could also reach Home Assistant on 8123, the Music Assistant panel on 8094 and AdGuard.
+- **MCP servers:** each has **Route traffic through Cloudflare Gateway** on, and its credential is stored only in the Cloudflare dashboard:
 
-  | Server | URL | Bearer token |
+  | Server | URL | Credential |
   |---|---|---|
+  | Home Assistant | `http://172.30.32.1:9584/<secret-path>` | The secret path of the **HA-MCP Server** entry, in the URL |
   | Music Assistant | `http://172.30.32.1:8095/mcp/v1` | A Music Assistant long-lived token named `Cloudflare MCP portal` |
   | UniFi Network | `http://39e0dbb4-unifi-mcp.local.hass.io:3000/mcp` | The UniFi MCP app's `http_auth_token` option |
   | UniFi Protect | `http://39e0dbb4-unifi-mcp.local.hass.io:3001/mcp` | The same `http_auth_token` |
@@ -87,6 +90,26 @@ stays reachable from the LAN.
 The UniFi servers include write tools for the firewall, WLANs and Protect, and the portal offers
 them to every claude.ai chat and cloud session. Turn off tools that no session needs in the
 portal's tool list.
+
+## Remote access
+
+Home Assistant's web UI and API are public at `https://<your-ha-external-host>`, a hostname in a
+Cloudflare zone. Cloudflare's web application firewall (WAF) filters each request, and the
+`home-assistant` tunnel of the [_Cloudflare MCP portal_](#cloudflare-mcp-portal) carries it to
+Home Assistant, so the gateway forwards no port. Don't write the hostname in this repo (see the
+[PII and secrets policy](CLAUDE.md#pii-and-secrets-policy)). Its parts are the following:
+
+- **Published route:** the tunnel has one published application route, from the hostname to `http://homeassistant:8123`. Cloudflare creates the proxied DNS record with the route. To move a hostname onto the tunnel, delete its existing DNS record first, because the route cannot be added while a record of that name exists.
+- **Trusted proxy:** Home Assistant trusts `172.30.33.0/24`, the network that the Cloudflared app runs on, and reads the client address from `X-Forwarded-For`. Without it, Home Assistant answers every tunnelled request with `400: Bad Request`. With it, sign-in records and IP bans see the client's address rather than the app's. Set it in the Home Assistant UI, not in an `http:` block in `configuration.yaml`, and the Home Assistant MCP server refuses to write that key.
+- **External URL:** Home Assistant's external URL (**Settings** → **System** → **Network**) is the hostname, and each mobile app uses it as its explicit external URL.
+- **Country rule:** the WAF custom rule `Block Home Assistant outside GB` blocks every request to the hostname from outside the United Kingdom. Before you use Home Assistant from another country, add that country to the rule, or connect through Tailscale. The rule has one exception, for the path `/api/states` from Germany on Amazon's network (AS16509), because Grafana Cloud queries the [_Cars dashboard_](observability.md#cars-dashboard) datasource from there.
+- **Login rate limit:** the rate limiting rule `Rate limit Home Assistant login` blocks an address for 10 seconds after five requests in 10 seconds to a path that starts with `/auth/login_flow`. The free plan allows one rate limiting rule, and only a 10-second period and duration.
+- **Bot Fight Mode:** don't turn it on. It applies to the whole zone, a custom rule cannot skip it, and it challenges clients that are not browsers, such as the mobile app and Grafana.
+- **Home Assistant Cloud:** Remote UI is off, so the `ui.nabu.casa` address does not serve Home Assistant and cannot bypass the WAF. Don't turn it back on. Cloud webhooks don't use Remote UI, so they are unaffected.
+
+Cloudflare terminates TLS for the hostname, so it can read the traffic. The free plan refuses a
+request body over 100 MB, so upload a larger backup from the LAN. To see what the WAF blocked and
+why, open **Security** → **Analytics** → **Events** for the zone.
 
 ## Home Assistant CLI
 
@@ -105,7 +128,7 @@ pipx install git+https://github.com/tomwilkie/home-assistant-cli.git@add-dashboa
 ```
 
 `hass-cli` reads the connection from the environment. The token is a long-lived access token,
-separate from the MCP connector's OAuth sign-in, and stays out of files:
+separate from the MCP portal's sign-in, and stays out of files:
 
 ```sh
 export HASS_SERVER=http://homeassistant.local:8123
