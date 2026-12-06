@@ -366,7 +366,7 @@ prometheus.scrape "homeassistant" {
   forward_to = [prometheus.remote_write.grafana_cloud.receiver]
   targets = [
     {
-      "__address__" = "localhost:8123",
+      "__address__" = "localhost:80",
       "instance" = constants.hostname,
       "job" = "integrations/homeassistant",
     },

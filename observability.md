@@ -2,7 +2,7 @@
 
 [Grafana Alloy](https://grafana.com/docs/alloy/latest/) ships Home Assistant metrics and logs,
 and continuous profiles of itself and of Home Assistant Core, to Grafana Cloud. It runs as a plain Docker container on the Home Assistant OS (HAOS) host, with
-`network_mode: host` so that it reaches Home Assistant on `localhost:8123`. A second Alloy
+`network_mode: host` so that it reaches Home Assistant on `localhost:80`. A second Alloy
 runs on the Synology NAS, as described in [_Synology NAS_](#synology-nas).
 
 ## Why Alloy is not an add-on
