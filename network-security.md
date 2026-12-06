@@ -145,8 +145,13 @@ traffic is switched at layer 2 and does not reach the gateway. Two settings cove
 | Back-garden camera (G5 Turret Ultra) | Cameras | `Basement Switch` | 3 |
 
 Isolation breaks peer-to-peer features on that VLAN, such as multi-room audio grouping and local
-device-to-device discovery, which we accept in exchange for containment. Port isolation works
-per switch, so it does not block same-VLAN traffic between devices on different switches.
+device-to-device discovery, which we accept in exchange for containment.
+
+Port isolation has two limits, and the firewall does not cover either, because same-VLAN traffic
+never reaches the gateway:
+
+- **It works per switch,** so it does not block same-VLAN traffic between devices on different switches.
+- **On the `Basement Switch` and `Garage Switch` it works per port group.** These switches (model `USWED37`) isolate ports 1 to 4 from each other and ports 5 to 9 from each other, but not a port in one group from a port in the other. Put two devices that share a VLAN in the same group.
 
 ### Nursery network
 
@@ -173,6 +178,26 @@ The network has no Home Assistant devices, so it does not need the mDNS reflecto
 
 The move was made on 2026-10-17, as recorded in
 [_Nursery network for the eufy baby camera_](history.md#2026-10-17-nursery-network-for-the-eufy-baby-camera).
+
+## Wired port hardening
+
+A camera's cable runs outside the house, so anybody who unplugs the camera has a live switch
+port. The following rules limit what that port gives them:
+
+- **A wired camera port carries the Cameras network only.** Its native network is Cameras and **Tagged VLAN Management** is **Block All** (`forward: native` and `tagged_vlan_mgmt: block_all` in the port override). UniFi's default, **Allow All**, accepts frames tagged for every other network, so a device on the cable could tag its way onto Default or IOT and bypass the Cameras zone. The camera ports are the ones listed in [_Same-VLAN isolation_](#same-vlan-isolation).
+- **Unused ports on the `Garage Switch` are disabled.** A port with no override is on Default with every VLAN tagged. When a device is added there, set the port's **Port State** back to **Active**.
+- **A port whose device is removed goes back to the default.** Delete its override rather than leaving a network and isolation set for a device that is gone.
+- **The camera ports cannot be locked to their camera.** **Lock Port to UniFi Device** refuses any device other than the adopted one, and is the stronger control. The `USWED37` switches that carry the cameras offer neither it nor **MAC Address Filter**; under **Port Security** they offer only **Port Isolation**. The `USW Pro Max 16 PoE` offers both. To lock a camera port, move the camera to that switch or replace the switch.
+
+A device on a camera cable can therefore still join the Cameras network, where the
+[firewall policies](#firewall-policies) let it reach only Home Assistant and the gateway. The
+DHCP pool is left at its full size, because a static address sidesteps an exhausted pool and the
+wireless doorbell shares the network.
+
+To set these through the API, see
+[_Switch port overrides_](access-home-assistant.md#switch-port-overrides). The changes were made
+on 2026-12-06, as recorded in
+[_2026-12-06: Camera port hardening_](history.md#2026-12-06-camera-port-hardening).
 
 ## Cross-VLAN discovery
 
@@ -417,3 +442,5 @@ firewall log lines of every logged policy for 30 days.
 
 - **Persistence is boot-only.** A controller provision can flush the DNAT rules, and nothing restores them until the next reboot or a manual `apply.sh`. The drift alert reports it. If it recurs, add a self-healing timer.
 - **The audit is manual.** Run the Traffic Flows queries periodically.
+- **The camera ports are not locked to their cameras,** as described in [_Wired port hardening_](#wired-port-hardening).
+- **Port isolation does not separate the two port groups** on the `Basement Switch` and `Garage Switch`, as described in [_Same-VLAN isolation_](#same-vlan-isolation).
