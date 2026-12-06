@@ -148,7 +148,7 @@ card, match its neighbours on the following:
 - **Font.** The `mushroom-template-card` primary text is Roboto `14px`, weight 500, with letter-spacing `0.1px`. A plain `entities` row name is weight 400, so restyle it.
 
 After you push a layout change, load the dashboard in Chrome at
-`http://homeassistant.local:8123/dashboard-home/home` and look at the render. For pixel-level
+`http://homeassistant.local/dashboard-home/home` and look at the render. For pixel-level
 alignment, walk the shadow roots and compare `getBoundingClientRect()` of the icon and text
 against the neighbouring card. Test at a mobile or iPad column width too, where a half-width
 card has much less room and a long label next to a toggle can truncate.

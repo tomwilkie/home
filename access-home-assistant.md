@@ -68,7 +68,7 @@ any of them on the internet. Its parts are the following:
 - **Routes:** private routes only for the portal. The tunnel's one published route is Home Assistant's own web UI, described in [_Remote access_](#remote-access). Each private route reaches only what one MCP server needs:
   - A CIDR route for `172.30.32.1/32`, the Supervisor bridge address of the Home Assistant host, for Home Assistant and Music Assistant. Use an IP route here rather than a hostname route, because Gateway can filter a hostname only on port 443 and the port filter in the next item needs an IP.
   - A hostname route for `39e0dbb4-unifi-mcp.local.hass.io`, the UniFi MCP app's container, which runs nothing else. Don't widen it to `*.local.hass.io`: a wildcard reaches Home Assistant, the Supervisor API and every other app on any port, and Gateway can't port-filter a hostname route.
-- **Gateway network policies:** `Allow MA MCP` and `Allow HA MCP` allow `172.30.32.1` on ports 8095 and 9584, and `Block rest of HA host` blocks every other port on that address. Keep the block after the two allows. The host route reaches the whole host, so without the block policy the portal could also reach Home Assistant on 8123, the Music Assistant panel on 8094 and AdGuard.
+- **Gateway network policies:** `Allow MA MCP` and `Allow HA MCP` allow `172.30.32.1` on ports 8095 and 9584, and `Block rest of HA host` blocks every other port on that address. Keep the block after the two allows. The host route reaches the whole host, so without the block policy the portal could also reach Home Assistant on 80, the Music Assistant panel on 8094 and AdGuard.
 - **MCP servers:** each has **Route traffic through Cloudflare Gateway** on, and its credential is stored only in the Cloudflare dashboard:
 
   | Server | URL | Credential |
@@ -99,7 +99,7 @@ Cloudflare zone. Cloudflare's web application firewall (WAF) filters each reques
 Home Assistant, so the gateway forwards no port. Don't write the hostname in this repo (see the
 [PII and secrets policy](CLAUDE.md#pii-and-secrets-policy)). Its parts are the following:
 
-- **Published route:** the tunnel has one published application route, from the hostname to `http://homeassistant:8123`. Cloudflare creates the proxied DNS record with the route. To move a hostname onto the tunnel, delete its existing DNS record first, because the route cannot be added while a record of that name exists.
+- **Published route:** the tunnel has one published application route, from the hostname to `http://homeassistant:80`. Cloudflare creates the proxied DNS record with the route. To move a hostname onto the tunnel, delete its existing DNS record first, because the route cannot be added while a record of that name exists.
 - **Trusted proxy:** Home Assistant trusts `172.30.33.0/24`, the network that the Cloudflared app runs on, and reads the client address from `X-Forwarded-For`. Without it, Home Assistant answers every tunnelled request with `400: Bad Request`. With it, sign-in records and IP bans see the client's address rather than the app's. Set it in the Home Assistant UI, not in an `http:` block in `configuration.yaml`, and the Home Assistant MCP server refuses to write that key.
 - **External URL:** Home Assistant's external URL (**Settings** → **System** → **Network**) is the hostname, and each mobile app uses it as its explicit external URL.
 - **Country rule:** the WAF custom rule `Block Home Assistant outside GB` blocks every request to the hostname from outside the United Kingdom. Before you use Home Assistant from another country, add that country to the rule, or connect through Tailscale. The rule has one exception, for the path `/api/states` from Germany on Amazon's network (AS16509), because Grafana Cloud queries the [_Cars dashboard_](observability.md#cars-dashboard) datasource from there.
@@ -131,7 +131,7 @@ pipx install git+https://github.com/tomwilkie/home-assistant-cli.git@add-dashboa
 separate from the MCP portal's sign-in, and stays out of files:
 
 ```sh
-export HASS_SERVER=http://homeassistant.local:8123
+export HASS_SERVER=http://homeassistant.local
 export HASS_TOKEN=<your-long-lived-token>
 ```
 

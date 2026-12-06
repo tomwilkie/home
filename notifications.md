@@ -262,7 +262,7 @@ to `finished`, and dismisses when the door opens.
 
 A UniFi Protect Alarm Manager rule named "Ring", scoped to the front-door doorbell camera with
 trigger `ring`, feeds the `webhook` trigger. Its Custom Webhook action sends a `GET` to
-`http://<ha-lan-ip>:8123/api/webhook/<your-webhook-id>`. The same rule sends UniFi push
+`http://<ha-lan-ip>/api/webhook/<your-webhook-id>`. The same rule sends UniFi push
 notifications to household phones.
 
 Point the rule at Home Assistant's LAN address, not the external URL, so that the UDM delivers
