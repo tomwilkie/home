@@ -31,8 +31,7 @@ The following table lists the networks:
 
 The Home Assistant host is `192.168.0.12`, wired, on the Default network, with MAC
 `c8:ff:bf:03:83:67`. Its address is a DHCP reservation and must stay pinned: it is the single
-allow-exception target of the IOT and Camera rules, the target of the DNS and NTP redirects, and
-the target of the front-door webhook in [notifications.md](notifications.md).
+allow-exception target of the IOT and Camera rules, and the target of the DNS and NTP redirects.
 
 Because Home Assistant is on the main network, the per-network **Network Isolation** checkbox is
 the wrong tool: it would also cut IOT off from Home Assistant. The design needs explicit

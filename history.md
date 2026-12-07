@@ -395,6 +395,14 @@ and the first sign was a cold shower. `fire_event: true` was added, with `script
 verified by firing synthetic events from those loggers and confirming that `last_triggered` did
 not move.
 
+### 2026-12-07: Doorbell webhook removed
+
+A security audit found that the `webhook` trigger of `automation.front_door_state` had
+`local_only: false`, so it answered a `GET` from the internet. The logbook for 2026-12-06 showed
+every webhook call arriving within about 300 ms of a `doorbell` trigger for the same press, so
+the webhook added nothing. We removed the trigger from the automation and the Custom Webhook
+action from the UniFi Protect "Ring" alarm rule. The rule keeps its push notifications.
+
 ## Dashboards
 
 ### Kitchen display memory leak
