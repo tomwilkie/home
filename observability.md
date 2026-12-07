@@ -620,6 +620,7 @@ or label_replace(vector(0), "job", "integrations/unpoller", "", "")
 - **To add an exporter, add its line** and send the JSON again. The expected jobs are `alloy`, `docker`, `homeassistant`, `node_exporter`, `zigbee2mqtt` and `unpoller`.
 - **If Alloy stops, every instance fires together.** That is intended.
 - **`noDataState` is `Alerting`.** The fallbacks mean the query always returns data, so no data means the datasource is broken.
+- **Late delivery looks like an outage.** If Alloy's pushes to Grafana Cloud stall for longer than five minutes, the series go stale and the fallbacks report the jobs as missing. Alloy sends the samples when the link recovers, so the history afterwards shows no gap. The jobs that only the HAOS host reports fire together, and the jobs that the NAS also reports stay quiet. The usual cause is the uplink, as in [_Backup upload delayed metrics_](history.md#2026-12-07-backup-upload-delayed-metrics).
 
 To test the absence path, evaluate the expression with a made-up job, which must return `0`:
 
@@ -706,6 +707,27 @@ After you edit the file, update the rule:
 ```sh
 gcx api /api/v1/provisioning/alert-rules/vehicle-tax-mot-due -X PUT \
   -H "X-Disable-Provenance: true" -d @observability/alerts/vehicle-tax-mot-due.json
+```
+
+### Backup too large
+
+`observability/alerts/backup-size.json` defines one rule in folder `Home Assistant`, group
+`backups`, with a one-minute interval and `for: 5m`. It fires when the last successful automatic
+backup is larger than 500 MiB:
+
+```promql
+max by (entity) (homeassistant_sensor_data_size_mib{entity="sensor.backup_last_successful_automatic_backup_size"})
+```
+
+- **The limit protects the uplink.** A large backup fills the uplink while it uploads to Home Assistant Cloud. What makes a backup large, and how to shrink it, is in [recorder.md](recorder.md).
+- **It stays firing until a smaller backup succeeds,** because the sensor holds the size of the last successful backup.
+- **`noDataState` is `OK`,** so a restart of Home Assistant, when the sensor is briefly unavailable, doesn't fire it.
+
+After you edit the file, update the rule:
+
+```sh
+gcx api /api/v1/provisioning/alert-rules/backup-size -X PUT \
+  -H "X-Disable-Provenance: true" -d @observability/alerts/backup-size.json
 ```
 
 ### IOT DNAT redirect tripwire
