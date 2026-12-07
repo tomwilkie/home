@@ -230,6 +230,14 @@ Shrinking the Cameras DHCP pool to the number of cameras, which the post also di
 The rules are in [_Wired port hardening_](network-security.md#wired-port-hardening) and
 [_Switch port overrides_](access-home-assistant.md#switch-port-overrides).
 
+### 2026-12-07: Remote access tightened after an audit
+
+An audit of the ways into Home Assistant from the internet led to the following changes:
+
+- **Gateway VPNs:** the UDM's WireGuard server and Teleport were both enabled and neither was in use as the route home, so both were disabled. The gateway had no port forwards and no NAT rules, and UPnP was off. The rule is in [_Gateway VPN servers_](network-security.md#gateway-vpn-servers).
+- **Cloudflare TLS:** the public hostname answered plain HTTP with the page instead of a redirect, and accepted TLS 1.0 and 1.1. **Always Use HTTPS** was turned on and **Minimum TLS Version** set to TLS 1.2. A test from outside then got a 301 redirect for HTTP and a refused handshake for TLS 1.0 and 1.1. HSTS was left off, as described in [_Remote access_](access-home-assistant.md#remote-access).
+- **Doorbell webhook:** removed, as recorded in [_2026-12-07: Doorbell webhook removed_](#2026-12-07-doorbell-webhook-removed).
+
 ## Network
 
 ### 2026-11-11: Wi-Fi channel plan

@@ -27,7 +27,7 @@ The following table lists the networks:
 | Cameras (SSID `cameras`) | 192.168.3.0/24 | 3 | `f8fe2d4e-4046-4c3c-a4cf-346211bfbda1` | UniFi Protect cameras |
 | Nursery (SSID `nursery`) | 192.168.5.0/24 | 5 | `b4cf0b75-0452-4bfb-9f86-b04bd5dae468` | The eufy baby camera and monitor. In the IOT zone. See [_Nursery network_](#nursery-network). |
 | 5G Internet | 192.168.4.0/24 | 4 | `4932bfc5-e715-4c3c-b3d5-b84a47334eca` | WAN failover |
-| Remote-user VPN | 192.168.8.0/24 | none | `060454c3-bcff-46e0-9cfd-a236631b7fc9` | |
+| Remote-user VPN | 192.168.8.0/24 | none | `060454c3-bcff-46e0-9cfd-a236631b7fc9` | The gateway's WireGuard server, which is disabled. See [_Gateway VPN servers_](#gateway-vpn-servers). |
 
 The Home Assistant host is `192.168.0.12`, wired, on the Default network, with MAC
 `c8:ff:bf:03:83:67`. Its address is a DHCP reservation and must stay pinned: it is the single
@@ -36,6 +36,19 @@ allow-exception target of the IOT and Camera rules, and the target of the DNS an
 Because Home Assistant is on the main network, the per-network **Network Isolation** checkbox is
 the wrong tool: it would also cut IOT off from Home Assistant. The design needs explicit
 firewall policies that block IOT to the main network and allow IOT to `192.168.0.12`.
+
+### Gateway VPN servers
+
+The UDM's two remote-access VPNs are off, because each one is another way into the network to
+keep audited. The way into the LAN from outside is the Tailscale app on the Home Assistant host,
+which advertises the Default network as a subnet route.
+
+- **WireGuard server:** `Dream-Machine-Pro-Max`, on UDP port 51820, is disabled. It keeps its keys and client profiles while disabled, so enabling it restores it unchanged. To change its state, use `unifi_update_vpn_server_state` or **Settings** > **VPN** > **VPN Server**.
+- **Teleport:** disabled. The `unifi-network` MCP server cannot turn it on or off, so use the same VPN page, or `PUT` `{"enabled": false}` to `/proxy/network/api/s/default/rest/setting/teleport/SETTING_ID` with the API key, where `SETTING_ID` is the `_id` that a `GET` of the collection returns.
+
+Tailscale runs on the Home Assistant host, so when that host is down there is no remote path into
+the LAN. If you need a path that does not depend on it, enable the WireGuard server and remove
+the client profiles of devices you no longer own.
 
 ### Move a device to another VLAN
 
