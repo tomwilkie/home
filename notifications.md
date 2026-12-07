@@ -249,26 +249,13 @@ to `finished`, and dismisses when the door opens.
 |---|---|---|---|---|
 | `knocking` | `binary_sensor.front_door_vibration_vibration` | `off` to `on` | `Absent`, and `binary_sensor.front_door_contact_contact` has been `off` for at least one minute | to `Someone at the Door` |
 | `doorbell` | `event.front_door_doorbell` (UniFi Protect) | A new ring timestamp, not from `unavailable` and not to `unavailable` or `unknown` | `Absent` | to `Someone at the Door` |
-| `webhook` | UniFi Protect "Ring" alarm rule, by a GET to webhook `<your-webhook-id>` | Request received | `Absent` | to `Someone at the Door` |
 | `door_open` | `binary_sensor.front_door_contact_contact` | State becomes `on` | `Someone at the Door` | to `Absent` |
 
-- **`doorbell` and `webhook` are redundant paths for the same press.** Both fire within milliseconds. In `restart` mode one supersedes the other, and the `Absent` guard means one announcement. The native `doorbell` trigger is the primary path.
+- **The automation has no webhook trigger.** The `doorbell` trigger covers every press, and a webhook answers anybody who learns its ID, from the internet as well as the LAN. The removal is recorded in [_2026-12-07: Doorbell webhook removed_](history.md#2026-12-07-doorbell-webhook-removed).
 - **The `doorbell` trigger is the event entity, not `binary_sensor.front_door_doorbell`.** UniFi Protect deprecated the binary sensor, which stops working in 2027.1.
 - **The `doorbell` trigger uses `not_from: unavailable`.** When Protect reconnects, the event entity can come back from `unavailable` with the previous ring's timestamp, which would otherwise read as a new press.
 - **The `doorbell` trigger allows `from: unknown`.** The entity comes back as `unknown` after each nightly restart, so the first ring of the day starts from `unknown`.
 - **The state resets after two minutes.** After the choose block, if the state is `Someone at the Door`, the automation waits two minutes and sets `Absent`. A door-open trigger during the wait restarts the run and resets at once.
-
-### Webhook source
-
-A UniFi Protect Alarm Manager rule named "Ring", scoped to the front-door doorbell camera with
-trigger `ring`, feeds the `webhook` trigger. Its Custom Webhook action sends a `GET` to
-`http://<ha-lan-ip>/api/webhook/<your-webhook-id>`. The same rule sends UniFi push
-notifications to household phones.
-
-Point the rule at Home Assistant's LAN address, not the external URL, so that the UDM delivers
-the ring without leaving the network. The address is held stable by the DHCP reservation
-described in [_Network map_](network-security.md#network-map). To edit the rule, use
-`protect_alarm_update_rule` or the UniFi Protect UI.
 
 ### `automation.front_door_notification`
 
