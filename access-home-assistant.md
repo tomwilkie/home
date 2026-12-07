@@ -187,7 +187,7 @@ Network and UniFi Protect. Two MCP plugin servers from the
 ### Useful operations
 
 - **Reserve a DHCP address** with `unifi_set_client_ip_settings(mac_address, use_fixedip=true, fixed_ip=...)`. The server matches clients by lowercase MAC. If a MAC lookup returns "not found", find the record with `unifi_lookup_by_ip`.
-- **Read and write Protect alarm rules** with `protect_alarm_list_rules`, `protect_alarm_get_rule` and `protect_alarm_update_rule`. This console has only legacy Protect automations, whose IDs carry a `_new` suffix (for example `66d12910038b6803e40003eb_new`), because the unified Alarm Manager API (`/api/v2/alarms`) is not active on it. The write tools accept these IDs from plugin 0.5.2.
+- **Read and write Protect alarm rules** with `protect_alarm_list_rules`, `protect_alarm_get_rule` and `protect_alarm_update_rule`. Each rule's ID is a UUID (for example `01a18319-106f-7ce0-8948-bc394d9a7a89`, the "Ring" rule), and a rule lists its triggers, its actions and the cameras in its scope. Take the ID from `protect_alarm_list_rules` rather than from an older note, because the console replaced the legacy automation IDs, which ended in `_new`.
 - **Find a wired device's switch and port** with `unifi_get_client_details(mac_address, summary=false)`, which returns `sw_mac`, `sw_port` and `last_uplink_name`. Read port isolation from `unifi_get_switch_ports(device_mac)` in `port_overrides[].isolation`.
 - **Update a WLAN or network** with `unifi_update_wlan` or `unifi_update_network`. Both take the changed fields inside an `update_data` object, for example `update_data: {l2_isolation: true}`.
 

@@ -237,6 +237,36 @@ An audit of the ways into Home Assistant from the internet led to the following 
 - **Gateway VPNs:** the UDM's WireGuard server and Teleport were both enabled and neither was in use as the route home, so both were disabled. The gateway had no port forwards and no NAT rules, and UPnP was off. The rule is in [_Gateway VPN servers_](network-security.md#gateway-vpn-servers).
 - **Cloudflare TLS:** the public hostname answered plain HTTP with the page instead of a redirect, and accepted TLS 1.0 and 1.1. **Always Use HTTPS** was turned on and **Minimum TLS Version** set to TLS 1.2. A test from outside then got a 301 redirect for HTTP and a refused handshake for TLS 1.0 and 1.1. HSTS was left off, as described in [_Remote access_](access-home-assistant.md#remote-access).
 - **Doorbell webhook:** removed, as recorded in [_2026-12-07: Doorbell webhook removed_](#2026-12-07-doorbell-webhook-removed).
+- **Front-door snapshot:** `automation.front_door_notification` saved its snapshot under `/config/www`, so the last picture of the front door was readable at `/local/snapshots/frontdoor.jpg` on the public hostname without a login. The automation was changed to save under `/media` and the old file was deleted. Cloudflare had cached the file for 31 days and kept serving it until a custom purge of its URL, after which the URL returned 404. The rule is in [_`automation.front_door_notification`_](notifications.md#automationfront_door_notification).
+
+### 2026-12-07: Home Assistant ports closed to IOT and Cameras
+
+The same audit found that `IOT to Home Assistant` and `Cameras to Home Assistant` allowed every
+port on `192.168.0.12`, which put each service on the host within reach of any device on those
+networks. Two changes followed:
+
+- **WebRTC Camera removed.** The WebRTC Camera integration from HACS ran its own copy of go2rtc, whose API on port 1984 and RTSP server on port 8554 took no login. No dashboard used its `custom:webrtc-camera` card after the [`kitchen-home` dashboard was retired](#2026-11-14-kitchen-home-dashboard-retired), so the config entry and the HACS repository were removed. The go2rtc that Home Assistant Core runs for its own camera streams is unaffected.
+- **Firewall narrowed.** `IOT to Home Assistant` was limited to a port group and `Cameras to Home Assistant` was deleted.
+
+The port list came from the gateway's Traffic Flows, which held a week of UDP and about three days
+of TCP from IOT to `192.168.0.12`:
+
+| Destination | Source | Outcome |
+|---|---|---|
+| UDP 53 | Every IOT and Nursery device | Allowed |
+| UDP 123 | The custom ESPHome devices | Allowed |
+| UDP 5140 | The custom ESPHome devices, 1829 flows in the week | Allowed |
+| TCP 8123 | Voice assistants and the doorbell, 44 downloads of about 79 KB at the times the doorbell rang | Allowed as port 80, which Home Assistant moved to on 2026-12-06 |
+| TCP 8097 | None seen, because nothing played through Music Assistant in the window | Allowed, as Music Assistant's configured stream port |
+| TCP 32768 and later | The WiiM speaker only, 414 flows to ten ports | Blocked; most likely UPnP event callbacks |
+| UDP 30000 | The air conditioners, 12 flows with no reply | Blocked |
+
+No IOT device connected to the MQTT broker, SSH or any add-on web UI, and the Cameras network
+made no connection to Home Assistant at all. The gateway's connection tracker showed no open
+device-started connection outside the list. It did show connections from the voice assistants'
+port 8928 and the dryer's port 443, which Home Assistant had started and the tracker had picked
+up in the middle. The rule is in
+[_Ports that IOT reaches on Home Assistant_](network-security.md#ports-that-iot-reaches-on-home-assistant).
 
 ## Network
 

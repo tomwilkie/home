@@ -84,11 +84,10 @@ exceptions, block camera internet access and add logging for the audit. Within e
 
 | Zone pair | Policy | Action | Logged | Purpose |
 |---|---|---|---|---|
-| IOT to Internal | `IOT to Home Assistant` | ALLOW to `192.168.0.12` | no | Device-initiated traffic: MQTT, Wyoming voice, webhooks, DNS, NTP |
+| IOT to Internal | `IOT to Home Assistant` | ALLOW tcp and udp to `192.168.0.12`, port group `Home Assistant IOT Ports` | no | Device-initiated traffic, as listed in [_Ports that IOT reaches on Home Assistant_](#ports-that-iot-reaches-on-home-assistant) |
 | IOT to Internal | `Block IOT to LAN` | BLOCK, `NEW` and `INVALID` states | yes | Containment |
 | IOT to IOT | `Block IOT Inter-Network` | BLOCK, `NEW` and `INVALID` states | yes | Logged copy of the predefined intra-zone block, so IOT to Nursery attempts reach the audit |
 | Internal to IOT | `LAN to IOT` | ALLOW | no | The LAN initiates to IOT (ESPHome, Cast, printing) |
-| Cameras to Internal | `Cameras to Home Assistant` | ALLOW to `192.168.0.12` | no | Camera-initiated traffic to Home Assistant |
 | Cameras to Internal | `Block Cameras to LAN` | BLOCK, `NEW` and `INVALID` states | yes | Containment |
 | Cameras to External | `Block Cameras to Internet` | BLOCK | yes | Protect updates cameras through the NVR |
 | Internal to Cameras | `Home Assistant to Cameras` | ALLOW from `192.168.0.12` | no | Home Assistant pulls camera streams (RTSP) |
@@ -105,6 +104,32 @@ The policies reference the following firewall groups:
 | `Public DNS Resolvers` | address group | 8.8.8.8, 8.8.4.4, 1.1.1.1, 1.0.0.1, 9.9.9.9, 149.112.112.112, 208.67.222.222, 208.67.220.220, 94.140.14.14, 94.140.15.15, 4.2.2.1, 4.2.2.2, 4.4.4.4, 64.6.64.6, 64.6.65.6 |
 | `DNS Ports` | port group | 53, 853 |
 | `NTP Ports` | port group | 123 |
+| `Home Assistant IOT Ports` | port group | 53, 80, 123, 5140, 8097 |
+
+### Ports that IOT reaches on Home Assistant
+
+Home Assistant starts almost every connection to an IOT device, and `LAN to IOT` covers those.
+`IOT to Home Assistant` allows only the connections that a device starts, on the ports in
+`Home Assistant IOT Ports`:
+
+| Port | Service | Used by |
+|---|---|---|
+| 53 | AdGuard Home (DNS) | Every IOT and Nursery device |
+| 80 | Home Assistant | Voice assistants and the doorbell, which download announcement audio |
+| 123 | chrony (NTP) | Every device that syncs time |
+| 5140 | Alloy's ESPHome syslog listener | The custom ESPHome devices |
+| 8097 | Music Assistant's stream server | Speakers, which pull the audio that Music Assistant tells them to play |
+
+Don't widen the policy to every port. The Home Assistant host also runs services that no IOT
+device needs, such as SSH, the MCP servers and add-on web UIs, and some of them have no login.
+
+- **To let a device reach another service,** add its port to the group. The policy keeps its place before `Block IOT to LAN`, so nothing needs reordering.
+- **Find what a blocked device wanted** in the firewall log: query `{log_type="firewall", rule="Block IOT to LAN"}` in Loki for lines with `192.168.0.12` as the destination.
+- **The Cameras zone has no such policy.** A camera never starts a connection to Home Assistant, which pulls the streams itself through `Home Assistant to Cameras`.
+- **Two kinds of traffic are blocked on purpose:** the WiiM speaker's event callbacks to a random high port, and the air conditioners' packets to UDP 30000, which nothing answers.
+
+The measurements behind the list are in
+[_2026-12-07: Home Assistant ports closed to IOT and Cameras_](history.md#2026-12-07-home-assistant-ports-closed-to-iot-and-cameras).
 
 ### Log every BLOCK policy
 
@@ -118,8 +143,8 @@ policy with logging enabled, and the [audit](#audit-the-isolation), the Loki pip
 `connection_states: ["NEW","INVALID"]`, not `ALL`.
 
 UniFi creates a block with `ALL`, which also drops the `ESTABLISHED` and `RELATED` return traffic
-of connections that a LAN device started. That breaks Internal to IOT for every main-LAN host
-except Home Assistant, whose own allow sits above the block. The symptom is that AirPrint, Cast
+of connections that a LAN device started. That breaks Internal to IOT for every main-LAN host,
+Home Assistant included. The symptom is that AirPrint, Cast
 or an ESPHome web UI fails from any device other than Home Assistant.
 
 To tell a forward drop from a return drop, read the UDM's connection tracker with
@@ -443,12 +468,16 @@ unifi_get_traffic_flows(source_network_id="b4cf0b75-0452-4bfb-9f86-b04bd5dae468"
 Each flow carries an `action` (`allowed` or `blocked`), a `direction` and the policies it
 matched. A healthy result has the following properties:
 
-- **IOT and Nursery:** the only allowed `local` destinations are `192.168.0.12` and the network's own gateway address (`192.168.2.1` or `192.168.5.1`). An allowed `local` DNS or NTP flow to a public address is the DNAT redirect at work. Any other allowed local destination is a rule gap.
-- **Cameras:** the only allowed local destinations are `192.168.0.12` and the gateway, which hosts the NVR. Any allowed internet flow is a breach.
+- **IOT and Nursery:** the only allowed `local` destinations are `192.168.0.12`, on a port in `Home Assistant IOT Ports`, and the network's own gateway address (`192.168.2.1` or `192.168.5.1`). An allowed `local` DNS or NTP flow to a public address is the DNAT redirect at work. Any other allowed local destination is a rule gap.
+- **Cameras:** the only allowed local destination is the gateway, which hosts the NVR. Any allowed internet flow is a breach.
 - **Both:** blocked flows to other LAN hosts show the containment policies doing their job.
 
 `unifi_get_traffic_flow_statistics` gives a top-talkers and top-blocked overview. Loki keeps the
 firewall log lines of every logged policy for 30 days.
+
+Traffic Flows lists finished connections only. To see the connections that are open, run
+`conntrack -L -d 192.168.0.12` on the gateway. An entry whose source port is a service port, such
+as 443, is a connection that Home Assistant started and the tracker picked up in the middle.
 
 ## Known gaps
 
