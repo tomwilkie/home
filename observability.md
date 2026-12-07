@@ -199,8 +199,9 @@ paths. The `source` label says which:
 The custom devices send their log with the ESPHome
 `syslog` component, as RFC 5424 over UDP, to `loki.source.syslog "esphome"` on
 `192.168.0.12:5140`. The listener needs its own port, because the UniFi listener on 514 uses the
-`raw` format. The devices are on the IOT VLAN, and the `IOT to Home Assistant` firewall policy
-already allows them to reach the host.
+`raw` format. The devices are on the IOT VLAN, so port 5140 is in the firewall group that
+`IOT to Home Assistant` allows, as described in
+[_Ports that IOT reaches on Home Assistant_](network-security.md#ports-that-iot-reaches-on-home-assistant).
 
 - **Labels come from the syslog header.** ESPHome puts the device name in the hostname field and the logging component (`wifi`, `api.connection`, `sensor` and so on) in the app name, so `loki.relabel "esphome"` maps them to `instance` and `component`, and the severity to `level`. All three are bounded.
 - **`loki.process "esphome"` strips ANSI escape sequences.** ESPHome wraps some values, such as the SSID in the Wi-Fi config dump, in conceal codes meant for a serial console.
