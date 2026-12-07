@@ -6,8 +6,9 @@ z2m friendly name must equal the Home Assistant device name.
 The steps need the `mosquitto` CLI tools (`brew install mosquitto`). The MQTT broker is
 `homeassistant.local` on port `1883`. The commands log in as the `homeconnect` user, whose
 password is the `Home Assistant MQTT homeconnect` item in the `House Stuff` vault in 1Password.
-The same login is set in the Mosquitto add-on's `logins` option and in the HomeConnect2MQTT
-add-on's `HCPY_MQTT_PASSWORD` option, so a change to it must be made in both. Don't put the
+The same login is set in the Mosquitto add-on's `logins` option, in the HomeConnect2MQTT
+add-on's `HCPY_MQTT_PASSWORD` option and in the Zigbee2MQTT MCP app's `mqtt_password` option, so
+a change to it must be made in all three. Don't put the
 password in a file or on a command line in this repo: read it into the shell first, and the
 commands take it from the variable:
 
