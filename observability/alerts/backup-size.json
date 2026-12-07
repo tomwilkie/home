@@ -1,0 +1,62 @@
+{
+  "uid": "backup-size",
+  "title": "Backup too large",
+  "folderUID": "home-assistant",
+  "ruleGroup": "backups",
+  "condition": "threshold",
+  "for": "5m",
+  "noDataState": "OK",
+  "execErrState": "Error",
+  "annotations": {
+    "summary": "The last automatic backup was {{ printf \"%.0f\" $values.query.Value }} MiB, over the 500 MiB limit. A large backup saturates the uplink while it uploads. See recorder.md."
+  },
+  "labels": {},
+  "data": [
+    {
+      "refId": "query",
+      "datasourceUid": "grafanacloud-prom",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "editorMode": "code",
+        "instant": true,
+        "range": false,
+        "expr": "max by (entity) (homeassistant_sensor_data_size_mib{entity=\"sensor.backup_last_successful_automatic_backup_size\"})"
+      }
+    },
+    {
+      "refId": "threshold",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "threshold",
+        "datasource": {
+          "type": "__expr__",
+          "uid": "__expr__"
+        },
+        "type": "threshold",
+        "expression": "query",
+        "conditions": [
+          {
+            "evaluator": {
+              "type": "gt",
+              "params": [
+                500
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

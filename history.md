@@ -362,6 +362,38 @@ audit events. The denials ran at a steady 1,100 a minute. At 10:36 UTC, `make up
 container with `apparmor=unconfined`, and no denials appeared from 10:37 to 10:49. The issue
 was [#16](https://github.com/tomwilkie/home/issues/16).
 
+### 2026-12-07: Backup upload delayed metrics
+
+`Exporter down` fired at 06:44 UTC for the `homeassistant`, `zigbee2mqtt` and `unpoller` jobs
+and resolved at 07:04. Nothing was down: looked at afterwards, `up` was 1 for every job with no
+gap. The automatic backup, 1,630 MiB, began uploading to Home Assistant Cloud at 05:41. From
+05:42 to 07:04 Alloy's pushes to Grafana Cloud timed out, for metrics, logs and profiles alike,
+and Alloy dropped log batches at 06:49 and 06:57. The first upload attempt failed after an hour
+with a `500` error, as did a second, and the backup succeeded at 07:41. The uplink's saturation
+was inferred from the timing and was not measured.
+
+The backup was then cut to 377 MiB the same day. The following table lists what it held and
+what was done:
+
+| Part | Before | Change |
+|---|---|---|
+| Recorder database | 2,139 MiB on disk | 539 MiB, by the steps that follow |
+| Nest event snapshots, dated 2022 to 2024 | 568 MiB | Deleted |
+| Dated copies of the `zigbee2mqtt` folder | 350 MiB on disk | Deleted |
+| UniFi MCP app image | 204 MiB | Prebuilt image, and the image itself halved |
+| Prusa Connect and Unpoller app images | 76 MiB | Prebuilt images |
+
+The database shrank in four steps, each followed by a repack:
+
+- **Target tracking and gateway utilisation excluded.** The presence sensors' target tracking and the gateway's CPU and memory sensors were 2.7 million of the 4.4 million state rows. The database fell to 1,115 MiB, of which 382 MiB had been free pages.
+- **Statistics older than 13 months deleted.** That was 5.03 million of 9.58 million long-term rows, reaching back to March 2022. The database fell to 761 MiB.
+- **Target tracking statistics cleared.** They were 22% of the remaining long-term rows. The database fell to 674 MiB.
+- **Diagnostics, TfL sensors and phone distances excluded.** State history fell from 1.25 million rows to 770,000, and attribute storage from 83 MiB to 37 MiB, of which the TfL sensors had been 45 MiB. The database fell to 539 MiB.
+
+The 377 MiB test backup was taken before the last step. The rules that came out of the day are
+in [recorder.md](recorder.md), and the `Backup too large` alert is in
+[observability.md](observability.md#backup-too-large).
+
 ## Notifications
 
 ### 2026-08-17 and 2026-08-22: appliance helpers reset by `initial`
