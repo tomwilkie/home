@@ -487,6 +487,12 @@
                   "value": "Disk Read"
                 },
                 {
+                  "id": "custom.cellOptions",
+                  "value": {
+                    "type": "sparkline"
+                  }
+                },
+                {
                   "id": "unit",
                   "value": "binBps"
                 },
@@ -508,6 +514,12 @@
                 {
                   "id": "displayName",
                   "value": "Disk Write"
+                },
+                {
+                  "id": "custom.cellOptions",
+                  "value": {
+                    "type": "sparkline"
+                  }
                 },
                 {
                   "id": "unit",
