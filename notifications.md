@@ -259,14 +259,20 @@ to `finished`, and dismisses when the door opens.
 
 ### `automation.front_door_notification`
 
-On `create` (`Absent` to `Someone at the Door`) the automation takes the following actions:
+On `create` (`Absent` to `Someone at the Door`) the automation takes the following actions in
+parallel:
 
-1. If Tom's Office media player is playing, it lowers the volume to 10%.
-2. In parallel, it announces "Someone is at the front door." through `script.annouce`. If Tom is in his office (`sensor.tom_s_iphone_area` is `Tom's Office`), it also takes a snapshot from the front door camera and sends a push notification to Tom's iPhone with the image and a "Tell them I'm coming!" action button.
-3. It restores the media player volume.
+- It announces "Someone is at the front door." through `script.annouce`.
+- If Tom is in his office (`sensor.toms_iphone_area` is `Tom's Office`), it takes a snapshot from the front door camera and sends a push notification to Tom's iPhone with the image and a "Tell them I'm coming!" action button.
 
 On `dismiss`, which follows the door opening or the two-minute reset, it clears the persistent
 notification.
+
+The snapshot is saved to `/media/snapshots/frontdoor.jpg`, and the push notification attaches it
+as `image: /media/local/snapshots/frontdoor.jpg`. Don't save it under `/config/www`: Home
+Assistant serves that folder at `/local/` without a login, on the public hostname too. The mobile
+app fetches a `/media/local/` path with its own sign-in, and through whichever URL it is using,
+so the path needs no host or port.
 
 ## Washing machine
 
