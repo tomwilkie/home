@@ -8,7 +8,7 @@ Registration numbers are personal data, so this document doesn't list them, and 
 appear in any committed file. See the [PII and secrets policy](CLAUDE.md#pii-and-secrets-policy).
 
 The [_Cars dashboard_](observability.md#cars-dashboard) in Grafana shows each car's
-registration, make, tax due date and MOT expiry date.
+registration, tax due date and MOT expiry date.
 
 ## Rules
 

@@ -316,7 +316,7 @@ secret, delete `.env` and run `make up` again. To set the values by hand instead
 |---|---|
 | `STACK_NAME` | Grafana Cloud stack slug |
 | `ACCESS_TOKEN` | `glc_…` token that can write metrics, logs and profiles |
-| `HASS_METRICS_TOKEN` | Long-lived Home Assistant token for scraping `/api/prometheus` |
+| `HASS_METRICS_TOKEN` | Long-lived Home Assistant token for scraping `/api/prometheus`. It belongs to the `Alloy` user, which is not an administrator and is local-only, so the token is no use from the internet |
 
 ## Deployment
 
@@ -440,7 +440,7 @@ area, next to that area's alert rules, and the file records the folder.
 | `synology-nas-details.json` | `i55CRAlMk` | Synology | [Grafana.com dashboard 14284](https://grafana.com/grafana/dashboards/14284): system, disks, SMART, RAID, network and resources for one NAS, from the `integrations/snmp` job |
 | `synology-nas-overview.json` | `ZDXCZYrMk` | Synology | [Grafana.com dashboard 14364](https://grafana.com/grafana/dashboards/14364): one row of status per NAS |
 | `central-heating.json` | `eeasfye26sge8c` | Home Assistant | Two tabs. **Heating**: house thermostat, hot water and boiler status, with boiler runtime and radiator, boiler and outside temperatures. **Rooms**: one row per area, each with a time series of that area's temperature entities |
-| `cars.json` | `cars` | Home Assistant | A table with one row per car: registration styled as a number plate, make logo, tax due date and MOT expiry date, read from Home Assistant through the `home-assistant` Infinity datasource. See [_Cars dashboard_](#cars-dashboard) |
+| `cars.json` | `cars` | Home Assistant | A table with one row per car: registration styled as a number plate, tax due date and MOT expiry date, from the days-until sensors in Prometheus. See [_Cars dashboard_](#cars-dashboard) |
 
 Select a single entity's series with `entity`, and aggregate `friendly_name` away with
 `max by (__name__, entity)`. The exporter puts `friendly_name` in the labels, so a rename starts
@@ -532,23 +532,20 @@ gcx dashboards snapshot UID --panel PANEL_ID --var area=toms_office \
 
 ### Cars dashboard
 
-The DVLA sensors' registration, make and dates are text, and Home Assistant exports only numeric
-states to Prometheus, so `cars` reads them from Home Assistant's REST API instead. The
-`home-assistant` datasource (UID `home-assistant`) is an Infinity datasource whose base URL is
-Home Assistant's external URL, with a long-lived access token named
-`Grafana Cloud (Infinity)` as its bearer token. The token lives only in the datasource's secure
-settings, not in this repo or 1Password.
+`cars` reads the metrics that Alloy scrapes from Home Assistant, like every other dashboard, so
+Grafana Cloud never connects to Home Assistant. Don't add a datasource that queries Home
+Assistant's API: it needs a long-lived token held outside the house and an exception in the
+[_Remote access_](access-home-assistant.md#remote-access) country rule.
 
-- **The datasource's allowed hosts must list the base URL,** so change both together. `gcx datasources update` replaces the whole datasource: keep the `secure` block from `gcx datasources get` in the manifest, which keeps the stored token.
-- **Grafana Cloud sends the query from AWS in Germany,** and the WAF blocks other countries, so the country rule in [_Remote access_](access-home-assistant.md#remote-access) carries an exception for `/api/states`. If the panel fails with `403 Forbidden`, check that exception against the blocked request in Cloudflare's security events.
-
-- **The query fetches `/api/states` and filters it with JSONata** (the backend parser's `root_selector`), selecting each car's `sensor.garage_<reg>_make` entity, which carries every DVLA field as an attribute. The table lists the cars at render time, so the file holds no registration numbers and a new car appears with no change.
-- **The query returns each date as epoch milliseconds, and Grafana formats it** with the unit `time:D MMM YYYY`, so the date columns sort by date rather than alphabetically. A car with no MOT has no `motExpiryDate` attribute, so the query returns `null` for it and a value mapping shows `No MOT yet`. Return `null` rather than leave the key out: a missing key drops the column for that row and can fail the query.
-- **The DVLA returns no model,** so the dashboard shows only the make.
-- **The registration and make columns are HTML cells** (cell type **Markdown + HTML**), and the query builds the HTML. The registration is styled as a yellow rear plate with a UK band, with a space before the last three characters. That split is right for current, prefix and dateless plates but not for pre-1983 suffix plates such as `ABC 123D`.
-- **Each make shows its logo** from [`filippofilip95/car-logos-dataset`](https://github.com/filippofilip95/car-logos-dataset), at `logos/optimized/<make>.png`, where `<make>` is the DVLA make in lower case with spaces as hyphens. A make the dataset doesn't have shows its name as the image's alt text. The logos sit on a white tile, because several are black and vanish on the dark theme.
-- **To rotate the token,** delete `Grafana Cloud (Infinity)` under the Home Assistant profile's **Security** tab, create a new one, and paste it into the datasource's **Bearer token** field.
+- **The dates come from the days-until sensors.** Home Assistant exports only numeric states to Prometheus, so the DVLA date sensors never arrive. Each query adds a car's `days_until_tax_due` or `days_until_mot_expires` value, described in [vehicles.md](vehicles.md#reminders), to the start of the current UTC day, and Grafana formats the result with the unit `time:D MMM YYYY`. Between midnight and 01:00 in British Summer Time the UTC day is still the day before, so the dates read one day early for that hour.
+- **The registration comes from the `entity` label.** `label_replace` takes it from the entity ID and wraps it in the HTML of a yellow rear plate with a UK band, with a space before the last three characters, and the cell type is **Markdown + HTML**. The CSS upper-cases it, because PromQL can't. That split is right for current, prefix and dateless plates but not for pre-1983 suffix plates such as `ABC 123D`.
+- **The table lists the cars at render time,** so the file holds no registration numbers and a car appears when its days-until sensors do.
+- **The two queries are joined on the registration** with an outer join, so a car with no MOT sensor keeps its row, and a value mapping shows `No MOT yet`.
+- **The make is not shown.** It is text, so it is not in Prometheus.
 - **A render shows the registration numbers,** so don't commit or share a snapshot of this dashboard.
+
+The move from an Infinity datasource is recorded in
+[_2026-12-07: Cars dashboard stopped pulling from Home Assistant_](history.md#2026-12-07-cars-dashboard-stopped-pulling-from-home-assistant).
 
 ### How the Rooms tab derives the area
 

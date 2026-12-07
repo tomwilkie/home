@@ -238,6 +238,10 @@ An audit of the ways into Home Assistant from the internet led to the following 
 - **Cloudflare TLS:** the public hostname answered plain HTTP with the page instead of a redirect, and accepted TLS 1.0 and 1.1. **Always Use HTTPS** was turned on and **Minimum TLS Version** set to TLS 1.2. A test from outside then got a 301 redirect for HTTP and a refused handshake for TLS 1.0 and 1.1. HSTS was left off, as described in [_Remote access_](access-home-assistant.md#remote-access).
 - **Doorbell webhook:** removed, as recorded in [_2026-12-07: Doorbell webhook removed_](#2026-12-07-doorbell-webhook-removed).
 - **Front-door snapshot:** `automation.front_door_notification` saved its snapshot under `/config/www`, so the last picture of the front door was readable at `/local/snapshots/frontdoor.jpg` on the public hostname without a login. The automation was changed to save under `/media` and the old file was deleted. Cloudflare had cached the file for 31 days and kept serving it until a custom purge of its URL, after which the URL returned 404. The rule is in [_`automation.front_door_notification`_](notifications.md#automationfront_door_notification).
+- **User accounts:** the `Kitchen Tablet` user, left over from the display retired on 2026-11-14, was deleted. Rachana enrolled in TOTP, so every account that can sign in from the internet has a second factor.
+- **Alloy's token:** Alloy scraped `/api/prometheus` with a long-lived token of the owner account. It now uses a token of a dedicated `Alloy` user that is not an administrator and is local-only, and the scrape returned the same series. The variable is described in [_Environment variables_](observability.md#environment-variables).
+- **go2rtc debug page:** `configuration.yaml` had a `go2rtc:` block with `debug_ui: true` and a guessable password, which served go2rtc's debug page on port 11984 of every address. The block was removed, which returns the built-in go2rtc to its defaults.
+- **Grafana Cloud's token:** removed along with the datasource that used it, as recorded in [_2026-12-07: Cars dashboard stopped pulling from Home Assistant_](#2026-12-07-cars-dashboard-stopped-pulling-from-home-assistant).
 
 ### 2026-12-07: Home Assistant ports closed to IOT and Cameras
 
@@ -245,7 +249,7 @@ The same audit found that `IOT to Home Assistant` and `Cameras to Home Assistant
 port on `192.168.0.12`, which put each service on the host within reach of any device on those
 networks. Two changes followed:
 
-- **WebRTC Camera removed.** The WebRTC Camera integration from HACS ran its own copy of go2rtc, whose API on port 1984 and RTSP server on port 8554 took no login. No dashboard used its `custom:webrtc-camera` card after the [`kitchen-home` dashboard was retired](#2026-11-14-kitchen-home-dashboard-retired), so the config entry and the HACS repository were removed. The go2rtc that Home Assistant Core runs for its own camera streams is unaffected.
+- **WebRTC Camera removed.** The WebRTC Camera integration from HACS ran its own copy of go2rtc, whose API on port 1984 and RTSP server on port 8554 took no login. No dashboard used its `custom:webrtc-camera` card after the [`kitchen-home` dashboard was retired](#2026-11-14-kitchen-home-dashboard-retired), so the config entry, the HACS repository and the `go2rtc-1.9.9` binary it had downloaded to `/config` were removed. The go2rtc that Home Assistant Core runs for its own camera streams is unaffected.
 - **Firewall narrowed.** `IOT to Home Assistant` was limited to a port group and `Cameras to Home Assistant` was deleted.
 
 The port list came from the gateway's Traffic Flows, which held a week of UDP and about three days
@@ -424,6 +428,21 @@ The 377 MiB test backup was taken before the last step. The rules that came out 
 in [recorder.md](recorder.md), and the `Backup too large` alert is in
 [observability.md](observability.md#backup-too-large).
 
+### 2026-12-07: Cars dashboard stopped pulling from Home Assistant
+
+The `cars` dashboard read `/api/states` through an Infinity datasource named `home-assistant`,
+because the DVLA sensors' registration, make and dates are text and never reach Prometheus. That
+put a long-lived token of the owner account in Grafana Cloud, and needed an exception in the
+Cloudflare country rule for `/api/states` from Germany on Amazon's network (AS16509), where
+Grafana Cloud sends its queries from.
+
+Home Assistant has no read-only role, so a token of a separate user would still have been able to
+control devices. The dashboard was rebuilt instead on the days-until sensors that Alloy already
+pushes, which give the registration, in the `entity` label, and both dates. The dates matched
+Home Assistant's own for every car. The make and its logo column were dropped. The datasource,
+the token and the country rule's exception were then removed. The design is in
+[_Cars dashboard_](observability.md#cars-dashboard).
+
 ## Notifications
 
 ### 2026-08-17 and 2026-08-22: appliance helpers reset by `initial`
@@ -554,6 +573,19 @@ watching it, and the lights stayed on until they were turned off by hand at 11:0
 `daylight` trigger was added to the blueprint as the counterpart of `darkness_fell`.
 
 ## Maintenance
+
+### 2026-12-07: Zigbee2MQTT MCP app could not find the broker
+
+The Zigbee2MQTT MCP app had been stopped since 2026-12-05 15:19, exiting at each start with
+`No MQTT broker found … (Supervisor: GET /services/mqtt: Service not enabled)`. Mosquitto was
+healthy and had been up since 2026-11-21, but the Supervisor, which restarted on 2026-12-04,
+listed it as the MQTT provider with the service unavailable. Mosquitto publishes the service
+only when it starts, so the registration was most likely lost at the Supervisor restart.
+
+The app's `mqtt_url`, `mqtt_username` and `mqtt_password` options were set, which avoids the
+lookup and a broker restart. It then connected and reported the Zigbee network. The registration
+itself stays missing until Mosquitto next restarts. The rule is in
+[_Zigbee2MQTT MCP server_](access-home-assistant.md#zigbee2mqtt-mcp-server).
 
 ### 2026-08-02: commissioning run of the restart sweep
 

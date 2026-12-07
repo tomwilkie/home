@@ -58,16 +58,28 @@ players and to change player settings such as `tts_pre_announce`.
 - **`config_get_entries` lists the keys a player accepts.** `config_set_player_value` and `config_save_player` reject any other key, and take `dry_run: true` to return a diff without saving.
 - **The player name is not a config key,** so the MCP server cannot rename a player, and it cannot enable or disable one either. Rename a player in the Music Assistant web UI, or use the internal WebSocket described in [_Remove a Music Assistant player_](dashboards.md#remove-a-music-assistant-player).
 
+## Zigbee2MQTT MCP server
+
+The [Zigbee2MQTT MCP app](https://github.com/alexpfau/zigbee2mqtt-mcp/tree/main/homeassistant-app)
+on Home Assistant reads and administers the Zigbee network over MQTT. Sessions reach it through
+the [_Cloudflare MCP portal_](#cloudflare-mcp-portal), where its server ID is `zigbee2mqtt`, which
+sets the tool prefix.
+
+- **Listener:** port 9584 inside the app's container, at `http://b73f18b2-zigbee2mqtt-mcp:9584/mcp`. The port is not published on the Home Assistant host, so only other containers reach it, and every request needs the app's `http_auth_token` as a bearer token.
+- **Write mode:** `write_mode` is `safe`, which limits the tools the app exposes. Leave it there unless a task needs more, and set it back afterwards.
+- **Broker:** `mqtt_url` is `mqtt://core-mosquitto:1883`, with `mqtt_username` and `mqtt_password` set to the `homeconnect` login described in [zigbee2mqtt-sync.md](zigbee2mqtt-sync.md). Set them explicitly. With them empty, the app asks the Supervisor for its MQTT service, and exits with `No MQTT broker found` whenever the Supervisor has lost Mosquitto's registration, which Mosquitto renews only when it starts.
+- **To check it,** read the app's log: a healthy start ends with `MQTT broker: connected` and the number of devices that Zigbee2MQTT reports.
+
 ## Cloudflare MCP portal
 
-A Cloudflare MCP server portal serves the Home Assistant, Music Assistant and UniFi MCP servers
+A Cloudflare MCP server portal serves the Home Assistant, Music Assistant, UniFi and Zigbee2MQTT MCP servers
 to claude.ai connectors, terminal sessions and Claude Code cloud environments, without publishing
 any of them on the internet. Its parts are the following:
 
 - **Tunnel:** a remotely managed Cloudflare Tunnel named `home-assistant`, run by the [Cloudflared app](https://github.com/homeassistant-apps/app-cloudflared) with only its `tunnel_token` option set. With a token, the app ignores every other option, so it publishes nothing on its own. The token is in the tunnel's page in the Cloudflare dashboard.
-- **Routes:** private routes only for the portal. The tunnel's one published route is Home Assistant's own web UI, described in [_Remote access_](#remote-access). Each private route reaches only what one MCP server needs:
+- **Routes:** private routes only for the portal. The tunnel's one published route is Home Assistant's own web UI, described in [_Remote access_](#remote-access). The private routes are the following:
   - A CIDR route for `172.30.32.1/32`, the Supervisor bridge address of the Home Assistant host, for Home Assistant and Music Assistant. Use an IP route here rather than a hostname route, because Gateway can filter a hostname only on port 443 and the port filter in the next item needs an IP.
-  - A hostname route for `39e0dbb4-unifi-mcp.local.hass.io`, the UniFi MCP app's container, which runs nothing else. Don't widen it to `*.local.hass.io`: a wildcard reaches Home Assistant, the Supervisor API and every other app on any port, and Gateway can't port-filter a hostname route.
+  - A hostname route for `local.hass.io`, which covers the container hostname of every app, for the UniFi MCP and Zigbee2MQTT MCP apps. A new MCP app needs no route of its own. The route also reaches Home Assistant, the Supervisor API and every other app on any port, and Gateway can't port-filter a hostname route, so what limits it is who can send traffic through the tunnel: the portal's servers, which only an administrator of the Cloudflare account can define, and devices enrolled in the Zero Trust organisation.
 - **Gateway network policies:** `Allow MA MCP` and `Allow HA MCP` allow `172.30.32.1` on ports 8095 and 9584, and `Block rest of HA host` blocks every other port on that address. Keep the block after the two allows. The host route reaches the whole host, so without the block policy the portal could also reach Home Assistant on 80, the Music Assistant panel on 8094 and AdGuard.
 - **MCP servers:** each has **Route traffic through Cloudflare Gateway** on, and its credential is stored only in the Cloudflare dashboard:
 
@@ -77,6 +89,7 @@ any of them on the internet. Its parts are the following:
   | Music Assistant | `http://172.30.32.1:8095/mcp/v1` | A Music Assistant long-lived token named `Cloudflare MCP portal` |
   | UniFi Network | `http://39e0dbb4-unifi-mcp.local.hass.io:3000/mcp` | The UniFi MCP app's `http_auth_token` option |
   | UniFi Protect | `http://39e0dbb4-unifi-mcp.local.hass.io:3001/mcp` | The same `http_auth_token` |
+  | Zigbee2MQTT | `http://b73f18b2-zigbee2mqtt-mcp.local.hass.io:9584/mcp` | The Zigbee2MQTT MCP app's `http_auth_token` option |
 
   To rotate a token, create the new one, paste it into each server that uses it in Cloudflare, then revoke the old one. A new `http_auth_token` takes effect when the UniFi MCP app restarts, so update both UniFi servers straight after.
 - **Portal:** on a custom domain in the Zero Trust dashboard (**Access controls** → **MCP Portals**), with managed OAuth and `https://claude.ai/api/mcp/auth_callback` in **Allowed redirect URIs**. Connect a client to the portal URL with `/mcp` on the end.
@@ -102,10 +115,10 @@ Home Assistant, so the gateway forwards no port. Don't write the hostname in thi
 - **Published route:** the tunnel has one published application route, from the hostname to `http://homeassistant:80`. Cloudflare creates the proxied DNS record with the route. To move a hostname onto the tunnel, delete its existing DNS record first, because the route cannot be added while a record of that name exists.
 - **Trusted proxy:** Home Assistant trusts `172.30.33.0/24`, the network that the Cloudflared app runs on, and reads the client address from `X-Forwarded-For`. Without it, Home Assistant answers every tunnelled request with `400: Bad Request`. With it, sign-in records and IP bans see the client's address rather than the app's. Set it in the Home Assistant UI, not in an `http:` block in `configuration.yaml`, and the Home Assistant MCP server refuses to write that key.
 - **External URL:** Home Assistant's external URL (**Settings** → **System** → **Network**) is the hostname, and each mobile app uses it as its explicit external URL.
-- **Country rule:** the WAF custom rule `Block Home Assistant outside GB` blocks every request to the hostname from outside the United Kingdom. Before you use Home Assistant from another country, add that country to the rule, or connect through Tailscale. The rule has one exception, for the path `/api/states` from Germany on Amazon's network (AS16509), because Grafana Cloud queries the [_Cars dashboard_](observability.md#cars-dashboard) datasource from there.
+- **Country rule:** the WAF custom rule `Block Home Assistant outside GB` blocks every request to the hostname from outside the United Kingdom, with no exceptions. Before you use Home Assistant from another country, add that country to the rule, or connect through Tailscale.
 - **Login rate limit:** the rate limiting rule `Rate limit Home Assistant login` blocks an address for 10 seconds after five requests in 10 seconds to a path that starts with `/auth/login_flow`. The free plan allows one rate limiting rule, and only a 10-second period and duration.
 - **TLS:** on the zone's **SSL/TLS** → **Edge Certificates** page, **Always Use HTTPS** is on and **Minimum TLS Version** is TLS 1.2. Cloudflare redirects a plain HTTP request to HTTPS before it can carry a sign-in, and refuses TLS 1.0 and 1.1. Both settings apply to every proxied hostname in the zone. HTTP Strict Transport Security (HSTS) is off, and [issue 50](https://github.com/tomwilkie/home/issues/50) tracks enabling it.
-- **Bot Fight Mode:** don't turn it on. It applies to the whole zone, a custom rule cannot skip it, and it challenges clients that are not browsers, such as the mobile app and Grafana.
+- **Bot Fight Mode:** don't turn it on. It applies to the whole zone, a custom rule cannot skip it, and it challenges clients that are not browsers, such as the mobile app.
 - **Home Assistant Cloud:** Remote UI is off, so the `ui.nabu.casa` address does not serve Home Assistant and cannot bypass the WAF. Don't turn it back on. Cloud webhooks don't use Remote UI, so they are unaffected.
 
 Cloudflare terminates TLS for the hostname, so it can read the traffic. The free plan refuses a
