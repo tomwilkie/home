@@ -2,7 +2,7 @@ name: ESPHome
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
     paths:
       - "esphome/boiler-monitor/**"
       - .github/workflows/esphome.yml
@@ -23,8 +23,8 @@ jobs:
   format:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-go@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
           cache: false
@@ -35,7 +35,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Write placeholder secrets
         run: |
           cat > secrets.yaml <<'SECRETS'
@@ -44,6 +44,6 @@ jobs:
           boiler_ota_password: ci-ota-password
           boiler_api_encryption_key: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
           SECRETS
-      - uses: esphome/build-action@v8.2.0
+      - uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
         with:
           yaml-file: esphome/boiler-monitor/boiler-monitor.yaml
