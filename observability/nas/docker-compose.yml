@@ -38,6 +38,8 @@ services:
       - /etc/machine-id:/etc/machine-id:ro
       # DSM logs
       - /var/log:/var/log:ro
+      # Plex logs. Plex is a DSM package and logs to its own shared folder.
+      - "/volume3/PlexMediaServer/AppData/Plex Media Server/Logs:/plex/logs:ro"
       # Alloy config + persistent state
       - ./config.alloy:/etc/alloy/config.alloy:ro
       - alloy-data:/var/lib/alloy

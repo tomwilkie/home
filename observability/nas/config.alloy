@@ -261,6 +261,47 @@ loki.relabel "logcenter" {
   }
 }
 
+// ── Plex logs ─────────────────────────────────────────────────────────────────
+// Plex runs as a DSM package, not a container, and writes its logs to its own
+// shared folder, which docker-compose.yml mounts at /plex/logs. Plex rotates
+// "<name>.log" to "<name>.1.log" and plugin logs to "<name>.log.1", so the
+// rotated copies are left out. Plex Transcoder Statistics.log is XML session
+// reports, not log lines.
+local.file_match "plex" {
+  path_targets = [
+    {
+      __path__         = "/plex/logs/{*.log,PMS Plugin Logs/*.log}",
+      __path_exclude__ = "/plex/logs/{*.[0-9].log,Plex Transcoder Statistics.log}",
+      job              = "integrations/plex",
+      instance         = constants.hostname,
+      service_name     = "plex",
+    },
+  ]
+}
+
+loki.source.file "plex" {
+  targets       = local.file_match.plex.targets
+  forward_to    = [loki.process.plex.receiver]
+  tail_from_end = true
+}
+
+loki.process "plex" {
+  forward_to = [loki.write.grafana_cloud.receiver]
+
+  // "Dec 08, 2026 21:04:16.670 [140088955943736] ERROR - message". Plugin logs
+  // use another shape and keep no level label.
+  stage.regex {
+    expression = "^\\w{3} \\d{2}, \\d{4} [\\d:.]+ \\[\\w+\\] (?P<level>[A-Z]+) - "
+  }
+  stage.template {
+    source   = "level"
+    template = "{{ ToLower .Value }}"
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+}
+
 // ── Docker container logs ─────────────────────────────────────────────────────
 discovery.docker "logs_integrations_docker" {
   host             = "unix:///var/run/docker.sock"
