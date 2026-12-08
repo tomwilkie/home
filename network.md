@@ -20,7 +20,8 @@ The UDM has two internet connections, and the following table lists them:
 
 - **`Internet 2` stays disabled.** It has no port assigned. See [_2026-11-11: Wi-Fi channel plan_](history.md#2026-11-11-wi-fi-channel-plan) for how it was found enabled.
 - **The DSL line's modem syncs at 64.68 Mbps down and 13.17 Mbps up.** The ISP speed fields on `Internet 1` (`wan_provider_capabilities`) are set to 60 Mbps and 12 Mbps. UniFi uses them only for its usage percentages and graphs.
-- **The U5G Max takes its network from the Tom's Office AP's pass-through port.** If that AP restarts, the failover connection drops with it.
+- **The U5G Max takes its network from port 2 of Tom's Office AP, the pass-through port.** If that AP restarts, the failover connection drops with it.
+- **Port 2's override is set for the modem alone.** Its native network is `5G Internet` with tagged VLANs blocked (`forward: native`, `tagged_vlan_mgmt: block_all`), its speed is fixed at 2.5 Gbps full duplex with auto-negotiation off, and PoE is off because the modem has its own injector. A 100 Mbps device gets no link on it, and any other device lands on `5G Internet`. To borrow the port, set speed and PoE to auto and the native network to the device's network, then restore these values before the modem goes back.
 - **The U5G Max's modem resets itself.** The alert that catches it is in [_U5G Max modem reset_](observability.md#u5g-max-modem-reset).
 
 Both connections report BT (AS2856) as their provider, because EE is part of BT. To tell them
