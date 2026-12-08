@@ -11,6 +11,10 @@
     "summary": "{{ $labels.friendly_name }}: {{ $values.query.Value }} days left. Renew the tax or book the MOT. See vehicles.md."
   },
   "labels": {},
+  "notification_settings": {
+    "receiver": "email receiver",
+    "repeat_interval": "24h"
+  },
   "data": [
     {
       "refId": "query",
@@ -28,7 +32,7 @@
         "editorMode": "code",
         "instant": true,
         "range": false,
-        "expr": "min by (entity, friendly_name) (homeassistant_sensor_duration_d{entity=~\"sensor\\\\..*days_until_(tax_due|mot_expires)\"})"
+        "expr": "min by (entity, friendly_name) (min_over_time(homeassistant_sensor_duration_d{entity=~\"sensor\\\\..*days_until_(tax_due|mot_expires)\"}[3h]))"
       }
     },
     {

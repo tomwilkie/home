@@ -443,6 +443,16 @@ Home Assistant's own for every car. The make and its logo column were dropped. T
 the token and the country rule's exception were then removed. The design is in
 [_Cars dashboard_](observability.md#cars-dashboard).
 
+### 2026-12-08: Vehicle alert resolved every morning
+
+`Vehicle tax or MOT due` resolved at about 04:00 every day and fired again soon after, and it
+repeated every four hours, the default notification policy's `repeat_interval`. Each resolve also
+reset the repeat timer, so the flap added emails of its own. The rule read only the latest
+sample, so the series vanishing during the early-morning maintenance restarts, or while the
+backup upload delayed Alloy's pushes, resolved every instance. The exact cause was inferred from
+the timing and was not confirmed. The rule now takes the lowest value over three hours and
+repeats daily, as described in [_Vehicle tax or MOT due_](observability.md#vehicle-tax-or-mot-due).
+
 ## Notifications
 
 ### 2026-08-17 and 2026-08-22: appliance helpers reset by `initial`

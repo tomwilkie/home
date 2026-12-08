@@ -693,8 +693,13 @@ group `vehicles`, with a one-minute interval and `for: 10m`. It produces one ale
 sensor and fires when a car's tax or MOT is due in fewer than 30 days:
 
 ```promql
-min by (entity, friendly_name) (homeassistant_sensor_duration_d{entity=~"sensor\\..*days_until_(tax_due|mot_expires)"})
+min by (entity, friendly_name) (
+  min_over_time(homeassistant_sensor_duration_d{entity=~"sensor\\..*days_until_(tax_due|mot_expires)"}[3h])
+)
 ```
+
+- **It takes the lowest value of the last three hours,** so a gap in the series doesn't resolve it. Without the window, a Home Assistant restart or delayed metrics resolved the alert every morning and it fired again 10 minutes later. The cost is that the alert stays firing for up to three hours after a renewal. The incident is in [_Vehicle alert resolved every morning_](history.md#2026-12-08-vehicle-alert-resolved-every-morning).
+- **It emails once a day.** The rule's own `notification_settings` send it to `email receiver` with a `repeat_interval` of `24h`, in place of the default policy's four hours. A due date is weeks away, so a daily reminder is enough, and the other alerts keep the default.
 
 - **It reads the days-until template sensors, not the DVLA date sensors.** Home Assistant exports only numeric states to Prometheus, so the dates never arrive. The template sensors are described in [vehicles.md](vehicles.md#reminders).
 - **The pattern matches every car,** so adding a car needs no change to the rule, and the file contains no registration numbers.
