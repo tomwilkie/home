@@ -502,6 +502,25 @@ every webhook call arriving within about 300 ms of a `doorbell` trigger for the 
 the webhook added nothing. We removed the trigger from the automation and the Custom Webhook
 action from the UniFi Protect "Ring" alarm rule. The rule keeps its push notifications.
 
+### 2026-11-30: tumble dryer finished event not delivered
+
+The dryer's operation state went from `Run` to `Finished` at 14:59:20, but
+`event.basement_dryer_laundrycare_dryer_event_dryingprocessfinished` did not fire. Its only
+trigger gone, `input_select.tumble_dryer_state` stayed at `active` for 21 hours, until a later
+load finished at 11:07 on 2026-12-01, and the 14:59 notification was lost. No restart was
+involved. On 2026-12-08 we added the operation state as a second `finished` trigger of
+`automation.tumble_dryer_state`.
+
+### 2026-12-08: appliance notifications lost at restart
+
+[Issue 1](https://github.com/tomwilkie/home/issues/1) reported that the dryer and washing
+machine notifications did not persist across restarts. The helpers had restored correctly since
+2026-08-22, but Home Assistant keeps persistent notifications in memory, so the 04:00 restart
+still discarded the notification of a load that sat in the drum overnight. The dryer helper was
+`finished` across the restarts of 2026-11-29, 2026-12-05 and 2026-12-08. We added the `restore`
+trigger to both notification automations. The design is in
+[_Appliance pattern_](notifications.md#appliance-pattern).
+
 ## Dashboards
 
 ### Kitchen display memory leak

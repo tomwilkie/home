@@ -186,14 +186,19 @@ dismiss the alert. Each branch of a state automation guards on the helper's stat
 triggers are ignored. The state automations run in `restart` mode, so a trigger interrupts any
 run in progress.
 
-Each notification automation has the same two triggers, branched by `trigger.id`:
+Each notification automation has the same three triggers, branched by `trigger.id`:
 
 | Trigger ID | Condition | Action |
 |---|---|---|
 | `create` | The helper moves from its active state to its finished state | Announce through `script.annouce` |
 | `dismiss` | The helper leaves its finished state | Dismiss through `script.cancel_announce` |
+| `restore` | Home Assistant starts while the helper is in its finished state | Announce through `script.annouce` with `speak: false` |
 
 The `from` guard on the `create` trigger prevents a fire on restart or from an unknown state.
+
+The `restore` trigger exists because Home Assistant keeps persistent notifications in memory, so
+a restart discards them while the helper restores as finished. The call is silent because the
+house heard the announcement when the cycle finished.
 
 ### Don't set `initial` on the appliance helpers
 
@@ -231,13 +236,20 @@ is a `delay` inside `automation.front_door_state`, which a restart destroys, so 
 |---|---|---|---|---|
 | `start` | `sensor.basement_dryer_bsh_common_status_operationstate` | State becomes `Run` | `idle` | to `active` |
 | `finished` | `event.basement_dryer_laundrycare_dryer_event_dryingprocessfinished` | `event_type` attribute becomes `Present` | `active` | to `finished` |
+| `finished` | `sensor.basement_dryer_bsh_common_status_operationstate` | State becomes `Finished` | `active` | to `finished` |
 | `door_open` | `sensor.basement_dryer_bsh_common_status_doorstate` | `Closed` to `Open` | `finished` | to `idle` |
+
+Two triggers share the `finished` ID, because Home Connect doesn't always deliver the
+drying-process-finished event, and without the operation state the helper stays at `active`
+until the next load finishes (see
+[_2026-11-30: tumble dryer finished event not delivered_](history.md#2026-11-30-tumble-dryer-finished-event-not-delivered)).
+Whichever arrives second finds the helper at `finished` and does nothing.
 
 The guards also stop the anti-wrinkle tumble, a second run after the main cycle, from
 triggering the notification again.
 
 `automation.notify_on_tumble_drier_finished` announces with the title "Tumble Drier" on `active`
-to `finished`, and dismisses when the door opens.
+to `finished`, dismisses when the door opens, and restores the notification after a restart.
 
 ## Front door
 
@@ -296,7 +308,8 @@ flat 0 W the power sensor produces no further state change. Without it, a wash t
 equivalent, because its transitions are event-driven with no `delay`.
 
 `automation.notify_when_washing_machine_has_finished` announces with the title "Washing Machine"
-on `running` to `finished`, and dismisses when the door opens.
+on `running` to `finished`, dismisses when the door opens, and restores the notification after a
+restart.
 
 ## Vacuum bin full
 
