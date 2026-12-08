@@ -1,0 +1,62 @@
+{
+  "uid": "nas-disk-unhealthy",
+  "title": "NAS disk failed or failing",
+  "folderUID": "synology",
+  "ruleGroup": "nas-disks",
+  "condition": "threshold",
+  "for": "5m",
+  "noDataState": "OK",
+  "execErrState": "Error",
+  "annotations": {
+    "summary": "{{ $labels.disk }} in the NAS reports a status or health other than normal. Open Storage Manager, HDD/SSD."
+  },
+  "labels": {},
+  "data": [
+    {
+      "refId": "query",
+      "datasourceUid": "grafanacloud-prom",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "editorMode": "code",
+        "instant": true,
+        "range": false,
+        "expr": "label_replace(max by (diskID) ({__name__=~\"diskStatus|diskHealthStatus\", instance=\"NAS\"}), \"disk\", \"Disk $1\", \"diskID\", \"0x4469736B203(.)\")"
+      }
+    },
+    {
+      "refId": "threshold",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "threshold",
+        "datasource": {
+          "type": "__expr__",
+          "uid": "__expr__"
+        },
+        "type": "threshold",
+        "expression": "query",
+        "conditions": [
+          {
+            "evaluator": {
+              "type": "gt",
+              "params": [
+                1
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

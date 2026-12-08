@@ -21,7 +21,7 @@
         "datasource": { "type": "prometheus", "uid": "grafanacloud-prom" },
         "editorMode": "code",
         "instant": true,
-        "expr": "min by (job) (up)\nor label_replace(vector(0), \"job\", \"integrations/alloy\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/docker\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/homeassistant\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/node_exporter\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/zigbee2mqtt\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/unpoller\", \"\", \"\")"
+        "expr": "min by (job) (up)\nor label_replace(vector(0), \"job\", \"integrations/alloy\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/docker\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/homeassistant\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/node_exporter\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/zigbee2mqtt\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/unpoller\", \"\", \"\")\nor label_replace(vector(0), \"job\", \"integrations/snmp\", \"\", \"\")"
       }
     },
     {

@@ -1,0 +1,63 @@
+{
+  "uid": "nas-raid-degraded",
+  "title": "NAS storage pool degraded or crashed",
+  "folderUID": "synology",
+  "ruleGroup": "nas-disks",
+  "condition": "threshold",
+  "for": "5m",
+  "noDataState": "OK",
+  "execErrState": "Error",
+  "annotations": {
+    "summary": "{{ $labels.raidName }} on the NAS is degraded (11) or crashed (12): raidStatus is {{ printf \"%.0f\" $values.query.Value }}."
+  },
+  "labels": {},
+  "data": [
+    {
+      "refId": "query",
+      "datasourceUid": "grafanacloud-prom",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "editorMode": "code",
+        "instant": true,
+        "range": false,
+        "expr": "raidStatus{instance=\"NAS\"}"
+      }
+    },
+    {
+      "refId": "threshold",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "threshold",
+        "datasource": {
+          "type": "__expr__",
+          "uid": "__expr__"
+        },
+        "type": "threshold",
+        "expression": "query",
+        "conditions": [
+          {
+            "evaluator": {
+              "type": "within_range",
+              "params": [
+                10,
+                13
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

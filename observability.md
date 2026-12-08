@@ -617,7 +617,7 @@ or label_replace(vector(0), "job", "integrations/unpoller", "", "")
 
 - **`up == 0` alone is not enough.** A target that was never discovered has no `up` series. Each `label_replace(vector(0), …)` line supplies a `0` for an expected job, and `or` keeps it only when the job has no real series.
 - **`min`, not `sum`,** so one failing target in a multi-target job still fires.
-- **To add an exporter, add its line** and send the JSON again. The expected jobs are `alloy`, `docker`, `homeassistant`, `node_exporter`, `zigbee2mqtt` and `unpoller`.
+- **To add an exporter, add its line** and send the JSON again. The expected jobs are `alloy`, `docker`, `homeassistant`, `node_exporter`, `zigbee2mqtt`, `unpoller` and `snmp`.
 - **If Alloy stops, every instance fires together.** That is intended.
 - **`noDataState` is `Alerting`.** The fallbacks mean the query always returns data, so no data means the datasource is broken.
 - **Late delivery looks like an outage.** If Alloy's pushes to Grafana Cloud stall for longer than five minutes, the series go stale and the fallbacks report the jobs as missing. Alloy sends the samples when the link recovers, so the history afterwards shows no gap. The jobs that only the HAOS host reports fire together, and the jobs that the NAS also reports stay quiet. The usual cause is the uplink, as in [_Backup upload delayed metrics_](history.md#2026-12-07-backup-upload-delayed-metrics).
@@ -733,6 +733,44 @@ After you edit the file, update the rule:
 ```sh
 gcx api /api/v1/provisioning/alert-rules/backup-size -X PUT \
   -H "X-Disable-Provenance: true" -d @observability/alerts/backup-size.json
+```
+
+### NAS volumes and disks
+
+The `nas-*.json` files in `observability/alerts/` define one rule each in folder `Synology`,
+with a one-minute interval. The rules in group `nas-volumes` read the node exporter's filesystem
+metrics for `/volume<n>` and produce one alert instance per volume:
+
+| File | Fires when | `for` |
+|---|---|---|
+| `nas-volume-full-30d.json` | `predict_linear(node_filesystem_avail_bytes[7d], 30 * 86400)` is less than 0 | `1h` |
+| `nas-volume-full-2d.json` | `predict_linear(node_filesystem_avail_bytes[6h], 2 * 86400)` is less than 0 | `30m` |
+| `nas-volume-low-space.json` | Less than 10% of the volume is free | `15m` |
+
+The rules in group `nas-disks` read the Synology MIBs from the `integrations/snmp` job:
+
+| File | Fires when | `for` |
+|---|---|---|
+| `nas-disk-unhealthy.json` | A disk's `diskStatus` or `diskHealthStatus` is not 1 (normal) | `5m` |
+| `nas-raid-degraded.json` | A storage pool's or volume's `raidStatus` is 11 (degraded) or 12 (crashed) | `5m` |
+| `nas-smart-attribute.json` | A `diskSMARTAttrStatus` series has a status other than `OK` | `15m` |
+| `nas-ssd-wear.json` | A disk's `diskRemainLife` is less than 20% | `1h` |
+| `nas-disk-io-errors.json` | `diskRetry` or `diskIdentifyFail` rose in the last day | `0s` |
+
+- **The two-day rule catches what the 30-day rule smooths out.** A runaway writer barely moves a seven-day trend. A large one-off copy can trip the two-day rule, and the `30m` hold absorbs most of them.
+- **The 10% floor covers a volume that is nearly full but flat,** which `predict_linear` never reports.
+- **`raidStatus` is matched on 11 and 12 only.** The other values are routine work such as scrubbing, syncing and parity checks.
+- **`diskHealthStatus` is DSM's own verdict on the disk,** so no rule picks SMART attributes by hand. The raw attribute values carry no attribute name, and `nas-smart-attribute.json` joins `diskSMARTAttrName` and `diskSMARTInfoDevName` on `diskSMARTInfoIndex` to name the attribute and the device in the alert.
+- **No rule reads `diskBadSector`.** The NAS's disks report `-1`, which means unsupported.
+- **The `disk` label is derived.** The `diskID` label is the hex encoding of `Disk <n>`, so the queries use `label_replace` to add `disk="Disk <n>"` from its last digit.
+- **`noDataState` is `OK`.** If SNMP or the NAS stops, [_Exporter down_](#exporter-down) fires for `integrations/snmp` or `integrations/node_exporter`, and these rules stay quiet.
+
+To create a rule, `POST` its file as shown in [_Grafana alerting_](#grafana-alerting). After you
+edit a file, update the rule, with `RULE` as the filename without `.json`:
+
+```sh
+gcx api /api/v1/provisioning/alert-rules/RULE -X PUT \
+  -H "X-Disable-Provenance: true" -d @observability/alerts/RULE.json
 ```
 
 ### IOT DNAT redirect tripwire

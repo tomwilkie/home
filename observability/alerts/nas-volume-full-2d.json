@@ -1,0 +1,62 @@
+{
+  "uid": "nas-volume-full-2d",
+  "title": "NAS volume full within 2 days",
+  "folderUID": "synology",
+  "ruleGroup": "nas-volumes",
+  "condition": "threshold",
+  "for": "30m",
+  "noDataState": "OK",
+  "execErrState": "Error",
+  "annotations": {
+    "summary": "{{ $labels.mountpoint }} on the NAS runs out of space within 2 days at the rate of the last 6 hours."
+  },
+  "labels": {},
+  "data": [
+    {
+      "refId": "query",
+      "datasourceUid": "grafanacloud-prom",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "editorMode": "code",
+        "instant": true,
+        "range": false,
+        "expr": "predict_linear(node_filesystem_avail_bytes{instance=\"NAS\", mountpoint=~\"/volume[0-9]+\"}[6h], 2 * 86400)"
+      }
+    },
+    {
+      "refId": "threshold",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "threshold",
+        "datasource": {
+          "type": "__expr__",
+          "uid": "__expr__"
+        },
+        "type": "threshold",
+        "expression": "query",
+        "conditions": [
+          {
+            "evaluator": {
+              "type": "lt",
+              "params": [
+                0
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
