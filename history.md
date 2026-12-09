@@ -1023,3 +1023,24 @@ The redraw interval went from 100 ms to 33 ms, against the 100 ms chosen during 
 disconnects. The line widget redraws only the hand's bounding box, not the meter. In the 30
 minutes after the flash, the internal temperature read 42.8 to 44.8 °C, against 42.8 to 43.8 °C
 in the 10 minutes before it, and free memory fell from 133 KB to 127 KB.
+
+## Zigbee
+
+### 2026-12-08: coordinator moved to the SLZB-06p10
+
+From late November the coordinator, a Sonoff ZBDongle-P (CC2652P) on Z-Stack firmware
+`20240710`, went deaf in short bursts on most days. It stopped receiving from every device for
+30 seconds to five minutes, and every send failed after about 9 s with
+`MAC_CHANNEL_ACCESS_FAILURE`. On 6 December a burst made the 21:00 electric blanket automation
+fail silently. Devices, Wi-Fi, host load, a USB disconnect and Z-Wave were ruled out, as
+recorded in [issue #49](https://github.com/tomwilkie/home/issues/49).
+
+On 8 December the Sonoff was replaced with an SMLIGHT SLZB-06p10 running ZeroStack v1.0.1, on
+Ethernet in the server rack. Zigbee2MQTT wrote its backup on stop at 13:01 UTC and restored it
+onto the SLZB on start at 13:10. In the first two minutes 20 devices sent 54 messages, two pings
+failed while routes rebuilt, and none followed. By 10:00 on 9 December all 49 devices had
+reported, and Loki had no `MAC_CHANNEL_ACCESS_FAILURE` since the move, against bursts on
+7 December and twice on the morning of 8 December.
+
+The move changed the stick, the radio chip, the firmware and the stick's place at once, so if
+the bursts stay away, this test can't say which change fixed them.

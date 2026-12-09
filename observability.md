@@ -773,6 +773,31 @@ gcx api /api/v1/provisioning/alert-rules/RULE -X PUT \
   -H "X-Disable-Provenance: true" -d @observability/alerts/RULE.json
 ```
 
+### Zigbee coordinator channel access failures
+
+Two file-managed rules in folder `zigbee2mqtt`, group `coordinator`, with a one-minute interval,
+catch bursts of `MAC_CHANNEL_ACCESS_FAILURE` from the Zigbee coordinator, described in
+[_Channel access failures_](zigbee.md#channel-access-failures):
+
+| File | Type | Definition |
+|---|---|---|
+| `zigbee-mac-failures-count.json` | Recording rule, writes `zigbee2mqtt_mac_channel_access_failures:count5m` | `sum(count_over_time({job="integrations/docker", service_name="zigbee2mqtt_prometheus"} \|= "MAC_CHANNEL_ACCESS_FAILURE" [5m])) or vector(0)` |
+| `zigbee-mac-failures.json` | Alert, `Zigbee coordinator channel access failures` | The recorded value is greater than 0, `for: 0s`, to the default policy |
+
+- **It counts log lines, not a metric.** `zigbee2mqtt_adapter_retries_total{reason="MAC_CHANNEL_ACCESS_FAILURE"}` rose in only two of the bursts between 28 November and 8 December 2026, while the log count found every one.
+- **It doesn't alert on the coordinator receiving nothing.** With a 60-second scrape, a two-minute silence still leaves messages in any three-minute window of `zigbee2mqtt_adapter_receive_zcl_payload_total`: on 6 December the count fell only to 21.
+- **`for: 0s` sends one email per burst.** A burst lasts two to seven minutes, so the alert resolves about five minutes after its last failure.
+- **`noDataState` is `OK`.** `or vector(0)` keeps the recorded series at 0, and if Zigbee2MQTT stops, [_Exporter down_](#exporter-down) fires for `integrations/zigbee2mqtt`.
+- **The `service_name` label is the add-on's container name.** If the Zigbee2MQTT add-on is replaced by one with another slug, change the selector.
+
+To create the rules, `POST` both files as shown in [_Grafana alerting_](#grafana-alerting). After
+you edit a file, update its rule, with `RULE` as the filename without `.json`:
+
+```sh
+gcx api /api/v1/provisioning/alert-rules/RULE -X PUT \
+  -H "X-Disable-Provenance: true" -d @observability/alerts/RULE.json
+```
+
 ### IOT DNAT redirect tripwire
 
 The tripwire detects the removal of the UDM's DNS and NTP redirects described in

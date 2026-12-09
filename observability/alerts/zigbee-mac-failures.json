@@ -1,0 +1,62 @@
+{
+  "uid": "zigbee-mac-failures",
+  "title": "Zigbee coordinator channel access failures",
+  "folderUID": "ff5gy1xcq2xhcc",
+  "ruleGroup": "coordinator",
+  "condition": "threshold",
+  "for": "0s",
+  "noDataState": "OK",
+  "execErrState": "Error",
+  "annotations": {
+    "summary": "Zigbee2MQTT logged {{ printf \"%.0f\" $values.query.Value }} MAC_CHANNEL_ACCESS_FAILURE errors in the last 5 minutes. The coordinator could not get on air, and commands sent during the burst failed. See zigbee.md and issue #49."
+  },
+  "labels": {},
+  "data": [
+    {
+      "refId": "query",
+      "datasourceUid": "grafanacloud-prom",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "editorMode": "code",
+        "instant": true,
+        "range": false,
+        "expr": "max(zigbee2mqtt_mac_channel_access_failures:count5m)"
+      }
+    },
+    {
+      "refId": "threshold",
+      "datasourceUid": "__expr__",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "threshold",
+        "datasource": {
+          "type": "__expr__",
+          "uid": "__expr__"
+        },
+        "type": "threshold",
+        "expression": "query",
+        "conditions": [
+          {
+            "evaluator": {
+              "type": "gt",
+              "params": [
+                0
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

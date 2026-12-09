@@ -1,0 +1,35 @@
+{
+  "uid": "zigbee-mac-failures-count",
+  "title": "zigbee2mqtt_mac_failures",
+  "folderUID": "ff5gy1xcq2xhcc",
+  "ruleGroup": "coordinator",
+  "condition": "",
+  "for": "0s",
+  "record": {
+    "from": "A",
+    "metric": "zigbee2mqtt_mac_channel_access_failures:count5m",
+    "target_datasource_uid": "grafanacloud-prom"
+  },
+  "data": [
+    {
+      "refId": "A",
+      "queryType": "instant",
+      "datasourceUid": "grafanacloud-logs",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "model": {
+        "refId": "A",
+        "datasource": {
+          "type": "loki",
+          "uid": "grafanacloud-logs"
+        },
+        "editorMode": "code",
+        "queryType": "instant",
+        "instant": true,
+        "expr": "sum(count_over_time({job=\"integrations/docker\", service_name=\"zigbee2mqtt_prometheus\"} |= \"MAC_CHANNEL_ACCESS_FAILURE\" [5m])) or vector(0)"
+      }
+    }
+  ]
+}
