@@ -28,7 +28,11 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - run: go install github.com/google/yamlfmt/cmd/yamlfmt@v0.21.0
+      - name: Install yamlfmt
+        env:
+          # renovate: datasource=github-releases depName=google/yamlfmt
+          YAMLFMT_VERSION: v0.21.0
+        run: go install "github.com/google/yamlfmt/cmd/yamlfmt@${YAMLFMT_VERSION}"
       - name: Check formatting (fix locally with `yamlfmt .`)
         run: yamlfmt -lint .
 

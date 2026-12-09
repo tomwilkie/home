@@ -7,7 +7,20 @@
   "git-submodules": {
     "enabled": true
   },
+  "customManagers": [
+    {
+      "description": "Values in workflows marked with a renovate comment, such as the yamlfmt version",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s+[\\w-]+: \"?(?<currentValue>[^\"\\s]+)\"?"]
+    }
+  ],
   "packageRules": [
+    {
+      "description": "Tools pinned in the ESPHome workflow, such as yamlfmt",
+      "matchFileNames": [".github/workflows/esphome.yml"],
+      "commitMessagePrefix": "esphome:"
+    },
     {
       "description": "Commit messages follow the repo convention: <area>: <lowercase summary>",
       "matchFileNames": ["observability/**"],
