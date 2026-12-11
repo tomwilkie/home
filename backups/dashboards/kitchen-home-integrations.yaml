@@ -1,0 +1,53 @@
+# Marketplace (HACS) repositories and config entries that existed only for the
+# kitchen-home dashboard (kitchen-home.yaml in this folder). They were removed on
+# 2026-12-11. To bring the dashboard back, reinstall these from the Marketplace,
+# re-add the two integrations with the settings below, then push the dashboard.
+
+dashboard_cards:
+  - repository: hasl-sensor/lovelace-hasl-departure-card
+    version: v3.4.2
+    card: custom:hasl4-departure-card
+  - repository: pkissling/clock-weather-card
+    version: v3.2.0
+    card: custom:clock-weather-card
+  - repository: alexpfau/calendar-card-pro
+    version: v6.2.0
+    card: custom:calendar-card-pro
+  - repository: bramkragten/weather-card
+    version: v1.5.0
+    card: custom:weather-card
+  - repository: jcwillox/lovelace-paper-buttons-row
+    version: v2.3.1
+    card: custom:paper-buttons-row
+  # The custom:webrtc-camera cards came from the WebRTC Camera integration
+  # (AlexxIT/WebRTC), which was no longer installed; only its stale dashboard
+  # resource, /webrtc/webrtc-camera.js, was left, and it was deleted too.
+
+integrations:
+  - repository: morosanmihail/HA-LondonTfL
+    version: v0.10.6
+    domain: london_tfl
+    # Config entry data. It created sensor.weaver (the departure card's entity)
+    # and sensor.london_tfl_weaver_910grctryrd_*.
+    config_entry:
+      title: 910GRCTRYRD
+      data:
+        stops:
+          - method: overground
+            line: weaver
+            station: 910GRCTRYRD
+            platform: ""
+            max: 3
+            shortenStationNames: false
+  - repository: MarcoGos/kleenex_pollenradar
+    version: v1.6.7
+    domain: kleenex_pollenradar
+    # Config entry data. The live entry used the home address as its name and
+    # the home postcode district as its city; both are redacted here. It
+    # created the sensor.kleenex_pollen_radar_* entities.
+    config_entry:
+      data:
+        region: uk
+        get_content_by: city
+        city: <postcode district>
+        name: My Home

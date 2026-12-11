@@ -551,8 +551,14 @@ membership of `media_player.notification_players`; its 50% volume step in
 With the Kitchen Display gone, the `kitchen-home` dashboard it showed was deleted from Home
 Assistant. Its last YAML is kept at
 [`backups/dashboards/kitchen-home.yaml`](backups/dashboards/kitchen-home.yaml). To bring it
-back, push that file with `hass-cli dashboard set` as in
-[_Workflow_](dashboards.md#workflow).
+back, first reinstall the cards and integrations listed in
+[`backups/dashboards/kitchen-home-integrations.yaml`](backups/dashboards/kitchen-home-integrations.yaml),
+then push `kitchen-home.yaml` with `hass-cli dashboard set` as in [_Workflow_](dashboards.md#workflow).
+
+On 2026-12-11 the Marketplace (HACS) repositories that served only this dashboard were
+uninstalled: the HASL departure, Clock Weather, Calendar Card Pro, Weather Card and Paper Buttons
+Row cards, and the London TfL and Kleenex Pollen Radar integrations with their config entries.
+The stale dashboard resource for the WebRTC camera card was deleted with them.
 
 It was the always-on touch screen for the household, with the following sections:
 
