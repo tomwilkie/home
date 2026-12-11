@@ -39,6 +39,14 @@ integrations:
             platform: ""
             max: 3
             shortenStationNames: false
+  - domain: london_underground
+    # Built into Home Assistant. Its config entry's options; it created
+    # sensor.london_underground_weaver and sensor.london_underground_victoria.
+    config_entry:
+      options:
+        line:
+          - Weaver
+          - Victoria
   - repository: MarcoGos/kleenex_pollenradar
     version: v1.6.7
     domain: kleenex_pollenradar

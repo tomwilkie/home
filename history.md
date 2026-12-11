@@ -558,7 +558,8 @@ then push `kitchen-home.yaml` with `hass-cli dashboard set` as in [_Workflow_](d
 On 2026-12-11 the Marketplace (HACS) repositories that served only this dashboard were
 uninstalled: the HASL departure, Clock Weather, Calendar Card Pro, Weather Card and Paper Buttons
 Row cards, and the London TfL and Kleenex Pollen Radar integrations with their config entries.
-The stale dashboard resource for the WebRTC camera card was deleted with them.
+The built-in London Underground integration's entry, the stale dashboard resource for the
+WebRTC camera card and the TfL sensors' recorder exclusions were removed with them.
 
 It was the always-on touch screen for the household, with the following sections:
 

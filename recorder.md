@@ -46,12 +46,9 @@ recorder:
       - sensor.*_signal_strength
       - sensor.*_linkquality
       - sensor.*_rssi
-      # TfL sensors, whose attributes are large and change on every update
-      - sensor.london_tfl_*
       # Bermuda's global device counts
       - sensor.bermuda_global_*
     entities:
-      - sensor.weaver
       # Bermuda BLE distance to each phone
       - sensor.rachanas_iphone_distance
       - sensor.toms_iphone_ble_distance
