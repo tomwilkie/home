@@ -135,5 +135,6 @@ Don't commit any of the following:
 - API keys, long-lived access tokens, bearer tokens, or any credential that grants access to an external service (Grafana Cloud, GitHub, cloud integrations)
 - Passwords for the local MQTT broker. Documentation reads them from 1Password, as in [zigbee2mqtt-sync.md](zigbee2mqtt-sync.md).
 - Webhook IDs that are live and secret. Placeholder values such as `<your-webhook-id>` are fine.
+- Keys or tokens inside a URL, even one with a private IP address. A UniFi Protect RTSP stream URL (`rtsp://192.168.0.1:7447/<key>`) ends in a key that gives anyone the camera's stream. Before you commit a dashboard backup or other exported config, check every URL in it, and write `<key>` in place of the key.
 - Full surnames of non-household third parties
 - Vehicle registration numbers, in any form: in entity IDs (the DVLA integration's `sensor.garage_<reg>_*`), config entry titles, dashboards, prose and commit messages. Write `<reg>` instead.
