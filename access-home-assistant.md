@@ -229,7 +229,7 @@ notes cover the tools:
   - `NETWORK` with `matching_target_type: OBJECT` and `network_ids: [...]`
   - `CLIENT` with `matching_target_type: SPECIFIC` and `client_macs: [...]`
 - **Set `logging: true` on BLOCK rules**, so the audit and the Loki pipeline see them.
-- **A created custom rule lands last in its zone pair.** `unifi_reorder_firewall_policies` returned HTTP 500 and `index` edits through `unifi_update_firewall_policy` had no effect when the IOT rules were built, so the working way to move a rule is in [_Rule ordering_](network-security.md#rule-ordering).
+- **A created custom rule lands last in its zone pair.** Move it with the V2 pair `unifi_get_firewall_policy_order` and `unifi_set_firewall_policy_order`, whose IDs are V2 policy IDs. `unifi_reorder_firewall_policies` returned HTTP 500 and `index` edits through `unifi_update_firewall_policy` had no effect. The steps are in [_Rule ordering_](network-security.md#rule-ordering).
 - **`unifi_get_traffic_flows` is read-only and lags real time.** It returns allowed and blocked flows, one page per call, and each flow names the policies it matched.
 
 If an MCP write tool fails, the UniFi API key also authenticates the raw v2 API. `GET` and

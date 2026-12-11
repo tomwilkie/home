@@ -85,6 +85,7 @@ exceptions, block camera internet access and add logging for the audit. Within e
 | Zone pair | Policy | Action | Logged | Purpose |
 |---|---|---|---|---|
 | IOT to Internal | `IOT to Home Assistant` | ALLOW tcp and udp to `192.168.0.12`, port group `Home Assistant IOT Ports` | no | Device-initiated traffic, as listed in [_Ports that IOT reaches on Home Assistant_](#ports-that-iot-reaches-on-home-assistant) |
+| IOT to Internal | `Printer to NAS SMB` | ALLOW tcp to `192.168.0.18` port 445, source matched on the printer's client MAC | no | [Scan to the NAS](#scan-to-the-nas) |
 | IOT to Internal | `Block IOT to LAN` | BLOCK, `NEW` and `INVALID` states | yes | Containment |
 | IOT to IOT | `Block IOT Inter-Network` | BLOCK, `NEW` and `INVALID` states | yes | Logged copy of the predefined intra-zone block, so IOT to Nursery attempts reach the audit |
 | Internal to IOT | `LAN to IOT` | ALLOW | no | The LAN initiates to IOT (ESPHome, Cast, printing) |
@@ -131,6 +132,17 @@ device needs, such as SSH, the MCP servers and add-on web UIs, and some of them 
 The measurements behind the list are in
 [_2026-12-07: Home Assistant ports closed to IOT and Cameras_](history.md#2026-12-07-home-assistant-ports-closed-to-iot-and-cameras).
 
+### Scan to the NAS
+
+The HP OfficeJet Pro 9020 in Tom's Office scans to the `Scans` share on the Synology NAS
+(`192.168.0.18`) over SMB, as the `scanner` account. The printer is on the IOT network, so the
+scan crosses both the gateway's containment and the NAS's own firewall:
+
+- **The printer's address is a DHCP reservation** (`192.168.2.12`, MAC `b0:5c:da:f8:07:67`), because the NAS firewall rule matches it by address.
+- **`Printer to NAS SMB` allows only the printer, and only TCP 445, to the NAS.** It matches the printer by client MAC and must stay above `Block IOT to LAN`. The NAS's replies need no rule, because the block matches new connections only.
+- **The NAS firewall allows `192.168.2.12` on TCP 445,** above its deny-all rule. The NAS's firewall otherwise allows only `192.168.0.0/24`, so any other IOT device that needs the NAS needs a rule there too. Change it in DSM under **Control Panel** > **Security** > **Firewall**. The rules are in `/usr/syno/etc/firewall.d/` on the NAS for reading.
+- **The printer's scan profile names the NAS by address:** `\\192.168.0.18\Scans`. From the IOT network the printer cannot resolve `NAS`, because NetBIOS name broadcasts don't cross VLANs and AdGuard has no record for it. With the name, the printer reports "unable to connect" without sending a packet.
+
 ### Log every BLOCK policy
 
 Keep `logging: true` on the BLOCK policies. The gateway only emits a firewall log line for a
@@ -160,10 +172,11 @@ later).
 In the IOT to External pair, the blocks must stay above `Log IOT to Internet (ALLOW)`, which
 matches all IOT internet traffic, so any rule placed after it never matches.
 
-A created custom rule lands last in its zone pair. To place a rule above the ALLOW, create the
-rule, then delete and re-create the ALLOW so that it lands last again. The reorder tool did not
-work when these rules were built, as described in
-[_Firewall tools_](access-home-assistant.md#firewall-tools).
+A created custom rule lands last in its zone pair. To move it, read the pair's order with
+`unifi_get_firewall_policy_order`, then pass every policy ID in the new order to
+`unifi_set_firewall_policy_order`, which reads the result back. If that fails, delete and
+re-create the rules that must sit below the new one, so that they land last again. The tool
+notes are in [_Firewall tools_](access-home-assistant.md#firewall-tools).
 
 ## Same-VLAN isolation
 
