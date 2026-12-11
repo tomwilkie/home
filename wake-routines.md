@@ -153,7 +153,7 @@ the first two hours of the night.
 
 `automation.nursery_heartbeat` plays `library://track/129` ("Baby Sleep Heartbeat") on
 `media_player.nursery_homepod_mini_ma_player` when `schedule.kiran_sleep` turns on, at volume
-0.48 with `repeat: one`, and stops it and sets `repeat_set: off` when the schedule turns off. It
+0.43 with `repeat: one`, and stops it and sets `repeat_set: off` when the schedule turns off. It
 follows the schedule rather than the boolean, so naps get no heartbeat.
 
 - **Set the volume after `music_assistant.play_media`, on the Music Assistant proxy entity.** Music Assistant applies its own stored player volume about a second into playback, so a `media_player.volume_set` before the play call, or on the native `apple_tv` entity, is overwritten with no error. The step sits after the play call with a three-second delay.

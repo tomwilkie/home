@@ -57,6 +57,7 @@ you move it:
 |---|---|---|
 | 04:00 | `automation.restart_home_assistant_at_4am_every_day` | Bounces every ESPHome connection. The sweep needs it finished first. It also strands Netatmo, as described in [_Integration watchdogs_](#integration-watchdogs). |
 | 04:30 | `automation.scheduled_device_restarts` | Takes about five minutes with every device due |
+| 05:00 | `automation.update_zigbee2mqtt_devices` | Installs pending Zigbee firmware one device at a time through `script.update_integration_devices`, which the 05:30 run shares and queues behind. A Hue lamp takes up to an hour, so a long backlog runs past 06:00 and the 04:00 restart ends whatever is left. The script skips a device whose update does not start within 2 minutes, stops before it finishes, or does not finish within 2 hours, and reports it as a persistent notification. |
 | 05:30 | `automation.update_esphome_devices` | Flashes firmware with three-minute waits per device, and must not be interrupted |
 | 06:00 | `automation.set_assistant_volumes` | Runs after the sweep, so it re-applies any volume that a restart disturbs |
 
