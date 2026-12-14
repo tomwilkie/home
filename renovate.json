@@ -3,6 +3,9 @@
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "group:allNonMajor", ":semanticCommits"],
   "minimumReleaseAge": "3 days",
   "schedule": ["* * * * 1,3,5"],
+  "lockFileMaintenance": {
+    "enabled": true
+  },
   "labels": ["dependencies"],
   "git-submodules": {
     "enabled": true
