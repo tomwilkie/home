@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "group:allNonMajor"],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "group:allNonMajor", ":semanticCommits"],
   "minimumReleaseAge": "3 days",
   "schedule": ["* * * * 1,3,5"],
   "labels": ["dependencies"],
@@ -13,30 +13,6 @@
       "customType": "regex",
       "managerFilePatterns": ["/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"],
       "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s+[\\w-]+: \"?(?<currentValue>[^\"\\s]+)\"?"]
-    }
-  ],
-  "packageRules": [
-    {
-      "description": "Tools pinned in the ESPHome workflow, such as yamlfmt",
-      "matchFileNames": [".github/workflows/esphome.yml"],
-      "commitMessagePrefix": "esphome:"
-    },
-    {
-      "description": "Commit messages follow the repo convention: <area>: <lowercase summary>",
-      "matchFileNames": ["observability/**"],
-      "commitMessagePrefix": "observability:"
-    },
-    {
-      "description": "ESPHome device repos vendored as submodules under esphome/",
-      "matchManagers": ["git-submodules"],
-      "matchDepNames": ["esphome/**"],
-      "commitMessagePrefix": "esphome:"
-    },
-    {
-      "description": "unpoller/dashboards has no releases, so every commit to its master opens a PR. Deploy with `make unpoller-dashboards`",
-      "matchManagers": ["git-submodules"],
-      "matchDepNames": ["observability/dashboards/unpoller"],
-      "commitMessagePrefix": "observability:"
     }
   ]
 }
