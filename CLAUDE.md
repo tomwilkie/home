@@ -89,9 +89,9 @@ anything.
 `esphome/doorbell`). Commit with `git -c commit.gpgsign=false commit`. Signing goes through
 1Password, and a locked vault makes the commit fail.
 
-Commit messages follow `<area>: <lowercase summary>` (for example `lighting:`, `naming:`,
-`notifications:`, `maintenance:`), with a body explaining why when the change is not
-self-evident.
+Commit messages are [Conventional Commits](https://www.conventionalcommits.org/), with the area
+as the scope: `<type>(<area>): <lowercase summary>`, for example `docs(lighting): ...` or
+`fix(observability): ...`. Add a body explaining why when the change is not self-evident.
 
 Before every commit, check the change against the [PII and secrets policy](#pii-and-secrets-policy).
 This repo is public.
