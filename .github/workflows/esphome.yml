@@ -4,10 +4,12 @@ on:
   push:
     branches: [main]
     paths:
+      - "esphome/alarm-panel/**"
       - "esphome/boiler-monitor/**"
       - .github/workflows/esphome.yml
   pull_request:
     paths:
+      - "esphome/alarm-panel/**"
       - "esphome/boiler-monitor/**"
       - .github/workflows/esphome.yml
   workflow_dispatch:
@@ -15,13 +17,16 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: esphome/boiler-monitor
-
 jobs:
   format:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [alarm-panel, boiler-monitor]
+    defaults:
+      run:
+        working-directory: esphome/${{ matrix.device }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -38,6 +43,13 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [alarm-panel, boiler-monitor]
+    defaults:
+      run:
+        working-directory: esphome/${{ matrix.device }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Write placeholder secrets
@@ -47,7 +59,10 @@ jobs:
           wifi_password: ci-password
           boiler_ota_password: ci-ota-password
           boiler_api_encryption_key: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+          alarm_api_encryption_key: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+          alarm_code_1: "0000"
+          alarm_code_2: "1111"
           SECRETS
       - uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
         with:
-          yaml-file: esphome/boiler-monitor/boiler-monitor.yaml
+          yaml-file: esphome/${{ matrix.device }}/${{ matrix.device }}.yaml
