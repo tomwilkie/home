@@ -2,8 +2,8 @@
 #
 # Rebuilt from the running device's config dump and from Konnected's packages
 # at github.com/konnected-io/konnected-esphome. The Konnected app built the
-# original firmware and keeps no YAML. The zones, siren and alarm panel keep
-# the names from that firmware, so Home Assistant keeps the same entities. The
+# original firmware and keeps no YAML. Each zone is a sub-device in its own
+# room, so Home Assistant names and places it like any other sensor there. The
 # diagnostics come from debug.yaml.
 
 substitutions:
@@ -20,8 +20,42 @@ substitutions:
   sensor_debounce_time: 200ms
 
 esphome:
-  name: konnected-2805a51d4304
-  friendly_name: Alarm Panel Pro 1d4304
+  name: alarm-panel
+  friendly_name: Alarm Panel
+  area: Basement
+  # The area names must match Home Assistant's, or it creates new areas.
+  areas:
+    - id: area_kitchen
+      name: Kitchen
+    - id: area_living_room
+      name: Living Room
+    - id: area_garage
+      name: Garage
+    - id: area_front_door
+      name: Front Door
+  # Each sensor is its own hardware, wired to the panel, so its relation is
+  # `via` and not `child`.
+  devices:
+    - id: kitchen_sensor
+      name: Alarm Motion Sensor
+      area_id: area_kitchen
+      relation: via
+    - id: dining_room_sensor
+      name: Alarm Motion Sensor (Dining Room)
+      area_id: area_living_room
+      relation: via
+    - id: living_room_sensor
+      name: Alarm Motion Sensor
+      area_id: area_living_room
+      relation: via
+    - id: garage_sensor
+      name: Alarm Motion Sensor
+      area_id: area_garage
+      relation: via
+    - id: front_door_sensor
+      name: Alarm Door Sensor
+      area_id: area_front_door
+      relation: via
 
 esp32:
   board: wesp32
@@ -82,7 +116,8 @@ script:
 binary_sensor:
   - platform: gpio
     id: zone1
-    name: Kitchen
+    name: Motion
+    device_id: kitchen_sensor
     device_class: motion
     pin:
       number: $zone1
@@ -93,7 +128,8 @@ binary_sensor:
       - script.execute: blink_status_led
   - platform: gpio
     id: zone2
-    name: Dining Room
+    name: Motion
+    device_id: dining_room_sensor
     device_class: motion
     pin:
       number: $zone2
@@ -105,7 +141,8 @@ binary_sensor:
       - script.execute: blink_status_led
   - platform: gpio
     id: zone3
-    name: Living Room
+    name: Motion
+    device_id: living_room_sensor
     device_class: motion
     pin:
       number: $zone3
@@ -117,7 +154,8 @@ binary_sensor:
       - script.execute: blink_status_led
   - platform: gpio
     id: zone4
-    name: Garage
+    name: Motion
+    device_id: garage_sensor
     device_class: motion
     pin:
       number: $zone4
@@ -128,7 +166,8 @@ binary_sensor:
       - script.execute: blink_status_led
   - platform: gpio
     id: zone5
-    name: Front Door
+    name: Door
+    device_id: front_door_sensor
     device_class: door
     pin:
       number: $zone5

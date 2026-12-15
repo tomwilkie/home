@@ -13,7 +13,7 @@ The following table lists the custom devices:
 | Master Bedroom - Clock | `esphome/clock` | Submodule of [tomwilkie/clock](https://github.com/tomwilkie/clock) | M5Stack Dial (ESP32-S3) |
 | Hallway - Doorbell | `esphome/doorbell` | Submodule of [tomwilkie/doorbell](https://github.com/tomwilkie/doorbell) | Seeed XIAO ESP32S3 and a MAX98357 amplifier in a Reolink chime case |
 | Kitchen - Boiler Monitor | `esphome/boiler-monitor` | This repo | ESP32 dev board, TCS34725 colour sensor and two DS18B20 probes |
-| Alarm Panel Pro 1d4304 | `esphome/alarm-panel` | This repo | Konnected Alarm Panel Pro v1.9 (ESP32) on Ethernet, wired to the house alarm's sensors and siren |
+| Basement - Alarm Panel | `esphome/alarm-panel` | This repo | Konnected Alarm Panel Pro v1.9 (ESP32) on Ethernet, wired to the house alarm's sensors and siren |
 
 The Voice Assistants and the Everything Presence Lites also run ESPHome, but on vendor firmware.
 Each has an on-device update entity, and `automation.update_esphome_devices` installs their
@@ -80,18 +80,23 @@ gateway's reflector.
 - **The alarm panel sets `network: ethernet`,** which selects the Ethernet diagnostics in `debug.yaml`.
 - **The alarm panel's Ethernet chip is `RTL8201`, with Konnected's `phy_registers` fix.** Konnected's v1.8 and v1.9 boards use that chip, and the fix is for boards of batch 2406. Earlier boards use `LAN8720`. With the wrong chip or without the fix the panel may not come up on the network, and recovery is a flash over USB.
 - **The alarm panel's config is the only copy.** The Konnected app built the original firmware and keeps no YAML, so the config was rebuilt from the device's own config dump and Konnected's packages in [`konnected-io/konnected-esphome`](https://github.com/konnected-io/konnected-esphome). Don't reinstall firmware from the Konnected app, which would replace this build.
+- **Each alarm zone is an ESPHome sub-device in its own area,** declared under `esphome:` `devices:` and assigned with `device_id` on the zone's binary sensor. Home Assistant then creates one device per sensor in the sensor's room, linked to the panel, with an area-first entity ID such as `binary_sensor.kitchen_alarm_motion_sensor_motion`. As one device, every zone sat in Basement under the panel's name.
+- **A sub-device's `relation` is `via`,** because each sensor is its own hardware wired to the panel. The other value, `child`, marks a sub-device as part of its parent. ESPHome requires one of the two.
+- **The `areas:` names must match Home Assistant's area names exactly.** Home Assistant creates an area for a name it doesn't know.
+- **A sub-device's name in the config has no area prefix** (`Alarm Motion Sensor`). The `{Area} - {Device}` name is set on the device in Home Assistant, as for the other custom devices, which keeps the area out of the generated entity ID.
+- **Moving an entity to another sub-device changes its unique ID,** so Home Assistant creates a new entity and removes the old one. Update the occupancy groups afterwards, as described in [_After you rename an entity_](naming-conventions.md#after-you-rename-an-entity).
 - **The alarm panel's zones keep Konnected's pin map and defaults:** `INPUT_PULLUP`, not inverted, and a 200 ms `delayed_on_off` debounce. The following table lists what is wired to each terminal:
 
-  | Terminal | Pin | Entity | Device class |
+  | Terminal | Pin | Device in Home Assistant | Entity |
   |---|---|---|---|
-  | Zone 1 | GPIO4 | Kitchen | `motion` |
-  | Zone 2 | GPIO2 | Dining Room | `motion` |
-  | Zone 3 | GPIO15 | Living Room | `motion` |
-  | Zone 4 | GPIO13 | Garage | `motion` |
-  | Zone 5 | GPIO18 | Front Door | `door` |
-  | Alarm 1 | GPIO12 | Outside Siren | |
+  | Zone 1 | GPIO4 | Kitchen - Alarm Motion Sensor | `binary_sensor.kitchen_alarm_motion_sensor_motion` |
+  | Zone 2 | GPIO2 | Living Room - Alarm Motion Sensor (Dining Room) | `binary_sensor.living_room_alarm_motion_sensor_dining_room_motion` |
+  | Zone 3 | GPIO15 | Living Room - Alarm Motion Sensor | `binary_sensor.living_room_alarm_motion_sensor_motion` |
+  | Zone 4 | GPIO13 | Garage - Alarm Motion Sensor | `binary_sensor.garage_alarm_motion_sensor_motion` |
+  | Zone 5 | GPIO18 | Front Door - Alarm Door Sensor | `binary_sensor.front_door_alarm_door_sensor_door` |
+  | Alarm 1 | GPIO12 | Basement - Alarm Panel | `switch.basement_alarm_panel_outside_siren` |
 
-- **Every zone is a delayed sensor of the `House Alarm` panel.** Arming allows 30 seconds to leave (`arming_away_time`), a tripped zone gives 30 seconds to disarm before the siren sounds (`pending_time`), and the siren stops after five minutes (`trigger_time`), when the panel returns to armed. The Front Door needs the exit delay: without it, leaving the house after arming starts the countdown to the siren.
+- **Every zone is a delayed sensor of the `House Alarm` panel** (`alarm_control_panel.basement_alarm_panel_house_alarm`). Arming allows 30 seconds to leave (`arming_away_time`), a tripped zone gives 30 seconds to disarm before the siren sounds (`pending_time`), and the siren stops after five minutes (`trigger_time`), when the panel returns to armed. The Front Door needs the exit delay: without it, leaving the house after arming starts the countdown to the siren.
 - **Boiler On needs blue above 50 and red below 30.** The burner raises the blue channel from about 44 to about 67 and leaves red near 24, while daylight from the cupboard door raises red and saturates the clear channel. Don't add `delayed_on` or `delayed_off`: the short burner cycles are real and worth seeing.
 
 ## CI
