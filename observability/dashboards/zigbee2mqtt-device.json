@@ -260,7 +260,7 @@
           "type": "prometheus",
           "uid": "${prometheus_datasource}"
         },
-        "description": "Whether this device is currently considered available, and how long ago it was last seen.",
+        "description": "The availability state that Zigbee2MQTT last published, as Home Assistant sees it, and how long ago the device was last seen. Not tracked means availability is off for the device, or Zigbee2MQTT has not published a state yet.",
         "fieldConfig": {
           "defaults": {
             "color": {
@@ -302,6 +302,10 @@
                       "type": "value"
                     }
                   ]
+                },
+                {
+                  "id": "noValue",
+                  "value": "Not tracked"
                 }
               ]
             },
@@ -461,7 +465,7 @@
           "type": "prometheus",
           "uid": "${prometheus_datasource}"
         },
-        "description": "Per-device message rates: Zigbee messages received from the device, and messages that failed processing.",
+        "description": "Per-device message rates: Zigbee messages received from the device, sends to it that succeeded or failed after every retry, and messages that failed processing.",
         "fieldConfig": {
           "defaults": {
             "color": {
@@ -521,6 +525,21 @@
                   }
                 }
               ]
+            },
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "send failures"
+              },
+              "properties": [
+                {
+                  "id": "color",
+                  "value": {
+                    "fixedColor": "orange",
+                    "mode": "fixed"
+                  }
+                }
+              ]
             }
           ]
         },
@@ -570,12 +589,21 @@
               "type": "prometheus",
               "uid": "${prometheus_datasource}"
             },
-            "expr": "sum(rate(zigbee2mqtt_device_messages_sent_total{job=~\"$job\", ieee_address=\"$device\"}[$__rate_interval])) or vector(0)",
+            "expr": "sum(rate(zigbee2mqtt_device_messages_sent_total{job=~\"$job\", ieee_address=\"$device\", status=\"success\"}[$__rate_interval])) or vector(0)",
             "legendFormat": "sent",
             "refId": "C"
+          },
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "sum(rate(zigbee2mqtt_device_messages_sent_total{job=~\"$job\", ieee_address=\"$device\", status=\"failure\"}[$__rate_interval])) or vector(0)",
+            "legendFormat": "send failures",
+            "refId": "D"
           }
         ],
-        "title": "Messages (received / sent / errors)",
+        "title": "Messages",
         "type": "timeseries"
       },
       {
@@ -759,6 +787,145 @@
         ],
         "title": "Request queue length",
         "type": "timeseries"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus_datasource}"
+        },
+        "description": "Z-Stack data confirms for sends to this device, by status. SUCCESS means the next hop acknowledged the frame. TIMEOUT means no confirm arrived. Any other status is a MAC or network error.",
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "palette-classic"
+            },
+            "custom": {
+              "drawStyle": "line",
+              "fillOpacity": 10,
+              "lineWidth": 1,
+              "showPoints": "never",
+              "stacking": {
+                "group": "A",
+                "mode": "normal"
+              }
+            },
+            "unit": "cps"
+          },
+          "overrides": [
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "SUCCESS"
+              },
+              "properties": [
+                {
+                  "id": "color",
+                  "value": {
+                    "fixedColor": "green",
+                    "mode": "fixed"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "gridPos": {
+          "h": 7,
+          "w": 12,
+          "x": 0,
+          "y": 22
+        },
+        "id": 9,
+        "options": {
+          "legend": {
+            "calcs": [
+              "mean",
+              "lastNotNull"
+            ],
+            "displayMode": "table",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "sum by (status) (rate(zigbee2mqtt_adapter_data_confirms_total{job=~\"$job\", ieee_address=\"$device\"}[$__rate_interval]))",
+            "legendFormat": "{{status}}",
+            "refId": "A"
+          }
+        ],
+        "title": "Radio data confirms",
+        "type": "timeseries"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus_datasource}"
+        },
+        "description": "Adapter retries of sends to this device, by reason.",
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "palette-classic"
+            },
+            "custom": {
+              "drawStyle": "line",
+              "fillOpacity": 10,
+              "lineWidth": 1,
+              "showPoints": "never",
+              "stacking": {
+                "group": "A",
+                "mode": "normal"
+              }
+            },
+            "noValue": "No retries",
+            "unit": "cps"
+          },
+          "overrides": []
+        },
+        "gridPos": {
+          "h": 7,
+          "w": 12,
+          "x": 12,
+          "y": 22
+        },
+        "id": 10,
+        "options": {
+          "legend": {
+            "calcs": [
+              "mean",
+              "lastNotNull"
+            ],
+            "displayMode": "table",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "sum by (reason) (rate(zigbee2mqtt_adapter_retries_total{job=~\"$job\", ieee_address=\"$device\"}[$__rate_interval]))",
+            "legendFormat": "{{reason}}",
+            "refId": "A"
+          }
+        ],
+        "title": "Adapter retries",
+        "type": "timeseries"
       }
     ],
     "preload": false,
@@ -849,7 +1016,7 @@
     "timezone": "browser",
     "title": "zigbee2mqtt - Device",
     "uid": "zigbee2mqtt-device",
-    "version": 9
+    "version": 11
   },
   "meta": {
     "annotationsPermissions": {
@@ -878,9 +1045,9 @@
     "provisionedExternalId": "",
     "slug": "zigbee2mqtt-device",
     "type": "db",
-    "updated": "2026-11-01T13:19:08Z",
+    "updated": "2026-12-15T09:27:29Z",
     "updatedBy": "tomwilkiepersonal",
     "url": "/d/zigbee2mqtt-device/zigbee2mqtt-device",
-    "version": 9
+    "version": 11
   }
 }

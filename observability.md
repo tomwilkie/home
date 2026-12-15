@@ -33,7 +33,7 @@ The following table lists the scrape jobs:
 | Node | `integrations/node_exporter` | CPU, memory, disk and network from `/proc` and `/sys` |
 | Docker containers | `integrations/docker` | Per-container resource usage from cAdvisor |
 | Home Assistant | `integrations/homeassistant` | All entity states from `/api/prometheus` |
-| zigbee2mqtt | `integrations/zigbee2mqtt` | Link quality, message and join counters, adapter queue and retries, from the z2m exporter on `localhost:9142` |
+| zigbee2mqtt | `integrations/zigbee2mqtt` | Link quality, availability, message and join counters, adapter queues, retries, data confirms and route indications, from the z2m exporter on `localhost:9142` |
 | Unpoller | `integrations/unpoller` | UniFi device metrics, found through Docker service discovery because add-on DNS is unreachable from the host network. Includes the U5G Max's cellular metrics (`type="umbb"`, `unpoller_device_mbb_*`) from 2026-10-03. See [_Unpoller add-on_](#unpoller-add-on). |
 
 ### Match add-on containers on the slug
@@ -435,9 +435,9 @@ area, next to that area's alert rules, and the file records the folder.
 | `docker-cluster-overview.json` | `docker-cluster-overview` | Observability | One row per Docker host |
 | `docker-container-overview.json` | `docker-container-overview` | Observability | Per-container drill-down |
 | `docker-host-overview.json` | `docker-host-overview` | Observability | Aggregate resource usage for one host |
-| `zigbee2mqtt-overview.json` | `zigbee2mqtt-overview` | zigbee2mqtt | Fleet summary stats and a per-device table with last-seen age, link quality and message sparklines |
-| `zigbee2mqtt-coordinator.json` | `zigbee2mqtt-coordinator` | zigbee2mqtt | Coordinator and adapter health: version, network status, MQTT throughput, queue and retries |
-| `zigbee2mqtt-device.json` | `zigbee2mqtt-device` | zigbee2mqtt | Per-device drill-down, where `device` is the IEEE address |
+| `zigbee2mqtt-overview.json` | `zigbee2mqtt-overview` | zigbee2mqtt | Fleet summary stats, a per-device table with availability, last-seen age, link quality and message sparklines, and a table of devices with failed sends, radio failures or retries in the selected range |
+| `zigbee2mqtt-coordinator.json` | `zigbee2mqtt-coordinator` | zigbee2mqtt | Coordinator and adapter health: version, network status, MQTT throughput, queue and retries. A **Z-Stack adapter** row adds data confirms by status and their failure ratio, send queue depth, route indications, source route relays and route discoveries |
+| `zigbee2mqtt-device.json` | `zigbee2mqtt-device` | zigbee2mqtt | Per-device drill-down, where `device` is the IEEE address: availability, link quality, messages with sends split by success and failure, and the device's data confirms and retries |
 | `batteries.json` | `1cd4cd88-fa62-4059-9848-f6f6fdbe0ef9` | Home Assistant | Replaceable batteries: device count, how many are below 20%, low-battery warnings, offline battery sensors, the lowest level, and the ten lowest batteries. A regular expression on `entity` leaves out rechargeable devices (phones, tablets, the robot vacuums) |
 | `synology-nas-details.json` | `i55CRAlMk` | Synology | [Grafana.com dashboard 14284](https://grafana.com/grafana/dashboards/14284): system, disks, SMART, RAID, network and resources for one NAS, from the `integrations/snmp` job |
 | `synology-nas-overview.json` | `ZDXCZYrMk` | Synology | [Grafana.com dashboard 14364](https://grafana.com/grafana/dashboards/14364): one row of status per NAS |

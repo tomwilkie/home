@@ -235,6 +235,25 @@
             {
               "matcher": {
                 "id": "byName",
+                "options": "Send Failures"
+              },
+              "properties": [
+                {
+                  "id": "unit",
+                  "value": "cps"
+                },
+                {
+                  "id": "color",
+                  "value": {
+                    "fixedColor": "red",
+                    "mode": "fixed"
+                  }
+                }
+              ]
+            },
+            {
+              "matcher": {
+                "id": "byName",
                 "options": "Retries"
               },
               "properties": [
@@ -356,6 +375,11 @@
             "instant": true,
             "legendFormat": "Errors",
             "refId": "G"
+          },
+          {
+            "expr": "sum(rate(zigbee2mqtt_device_messages_sent_total{job=~\"$job\", status=\"failure\"}[$__rate_interval])) or vector(0)",
+            "legendFormat": "Send Failures",
+            "refId": "J"
           },
           {
             "datasource": {
@@ -644,6 +668,55 @@
                   "value": true
                 }
               ]
+            },
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "Available"
+              },
+              "properties": [
+                {
+                  "id": "custom.width",
+                  "value": 100
+                },
+                {
+                  "id": "custom.cellOptions",
+                  "value": {
+                    "type": "color-background"
+                  }
+                },
+                {
+                  "id": "mappings",
+                  "value": [
+                    {
+                      "options": {
+                        "0": {
+                          "color": "red",
+                          "index": 1,
+                          "text": "Offline"
+                        },
+                        "1": {
+                          "color": "green",
+                          "index": 0,
+                          "text": "Online"
+                        }
+                      },
+                      "type": "value"
+                    },
+                    {
+                      "options": {
+                        "match": "null",
+                        "result": {
+                          "color": "transparent",
+                          "index": 2,
+                          "text": "—"
+                        }
+                      },
+                      "type": "special"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -670,7 +743,7 @@
               "type": "prometheus",
               "uid": "${prometheus_datasource}"
             },
-            "expr": "sum by (ieee_address, friendly_name) (zigbee2mqtt_device_info{job=~\"$job\", type!=\"Coordinator\"})",
+            "expr": "sum by (ieee_address, friendly_name) (zigbee2mqtt_device_info{job=~\"$job\"})",
             "format": "time_series",
             "instant": false,
             "legendFormat": "__auto",
@@ -694,7 +767,7 @@
               "type": "prometheus",
               "uid": "${prometheus_datasource}"
             },
-            "expr": "sum by (ieee_address) (irate(zigbee2mqtt_device_messages_received_total{job=~\"$job\"}[$__rate_interval])) or (count by (ieee_address) (zigbee2mqtt_device_info{job=~\"$job\", type!=\"Coordinator\"}) * 0)",
+            "expr": "sum by (ieee_address) (rate(zigbee2mqtt_device_messages_received_total{job=~\"$job\"}[$__rate_interval])) or (count by (ieee_address) (zigbee2mqtt_device_info{job=~\"$job\"}) * 0)",
             "format": "time_series",
             "instant": false,
             "legendFormat": "{{ieee_address}}",
@@ -706,7 +779,7 @@
               "type": "prometheus",
               "uid": "${prometheus_datasource}"
             },
-            "expr": "sum by (ieee_address) (irate(zigbee2mqtt_device_messages_failed_total{job=~\"$job\"}[$__rate_interval])) or (count by (ieee_address) (zigbee2mqtt_device_info{job=~\"$job\", type!=\"Coordinator\"}) * 0)",
+            "expr": "sum by (ieee_address) (rate(zigbee2mqtt_device_messages_failed_total{job=~\"$job\"}[$__rate_interval])) or (count by (ieee_address) (zigbee2mqtt_device_info{job=~\"$job\"}) * 0)",
             "format": "time_series",
             "instant": false,
             "legendFormat": "{{ieee_address}}",
@@ -718,7 +791,7 @@
               "type": "prometheus",
               "uid": "${prometheus_datasource}"
             },
-            "expr": "sum by (ieee_address) (irate(zigbee2mqtt_device_messages_sent_total{job=~\"$job\"}[$__rate_interval])) or (count by (ieee_address) (zigbee2mqtt_device_info{job=~\"$job\", type!=\"Coordinator\"}) * 0)",
+            "expr": "sum by (ieee_address) (rate(zigbee2mqtt_device_messages_sent_total{job=~\"$job\"}[$__rate_interval])) or (count by (ieee_address) (zigbee2mqtt_device_info{job=~\"$job\"}) * 0)",
             "format": "time_series",
             "instant": false,
             "legendFormat": "{{ieee_address}}",
@@ -736,6 +809,17 @@
             "legendFormat": "{{ieee_address}}",
             "range": false,
             "refId": "G"
+          },
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "max by (ieee_address) (zigbee2mqtt_device_availability{job=~\"$job\"})",
+            "format": "table",
+            "instant": true,
+            "range": false,
+            "refId": "H"
           }
         ],
         "title": "Devices",
@@ -777,11 +861,12 @@
               },
               "includeByName": {},
               "indexByName": {
-                "Trend #C": 3,
-                "Trend #D": 5,
-                "Trend #E": 4,
-                "Value #B": 2,
-                "Value #G": 1,
+                "Trend #C": 4,
+                "Trend #D": 6,
+                "Trend #E": 5,
+                "Value #B": 3,
+                "Value #G": 2,
+                "Value #H": 1,
                 "friendly_name": 0
               },
               "renameByName": {
@@ -789,7 +874,189 @@
                 "Trend #D": "Errors",
                 "Trend #E": "Sent",
                 "Value #B": "LQI",
-                "Value #G": "Last seen"
+                "Value #G": "Last seen",
+                "Value #H": "Available"
+              }
+            }
+          }
+        ],
+        "type": "table"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus_datasource}"
+        },
+        "description": "Devices with any failure in the selected range. Failed sends are sends to the device that failed after every retry. Radio failures are Z-Stack data confirms other than SUCCESS, including TIMEOUT. Retries are adapter retries attributed to the device.",
+        "fieldConfig": {
+          "defaults": {
+            "custom": {
+              "align": "auto",
+              "cellOptions": {
+                "type": "auto"
+              }
+            },
+            "noValue": "No failures in the selected range",
+            "unit": "short"
+          },
+          "overrides": [
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "friendly_name"
+              },
+              "properties": [
+                {
+                  "id": "displayName",
+                  "value": "Device"
+                },
+                {
+                  "id": "links",
+                  "value": [
+                    {
+                      "title": "Device detail",
+                      "url": "/d/zigbee2mqtt-device?var-device=${__data.fields.ieee_address}&${__url_time_range}&var-job=${job}"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "ieee_address"
+              },
+              "properties": [
+                {
+                  "id": "displayName",
+                  "value": "IEEE address"
+                },
+                {
+                  "id": "custom.width",
+                  "value": 180
+                }
+              ]
+            },
+            {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "Failed sends|Radio failures|Retries"
+              },
+              "properties": [
+                {
+                  "id": "custom.cellOptions",
+                  "value": {
+                    "type": "color-text"
+                  }
+                },
+                {
+                  "id": "color",
+                  "value": {
+                    "mode": "thresholds"
+                  }
+                },
+                {
+                  "id": "thresholds",
+                  "value": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "text",
+                        "value": null
+                      },
+                      {
+                        "color": "orange",
+                        "value": 1
+                      },
+                      {
+                        "color": "red",
+                        "value": 10
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "gridPos": {
+          "h": 10,
+          "w": 24,
+          "x": 0,
+          "y": 25
+        },
+        "id": 5,
+        "options": {
+          "cellHeight": "sm",
+          "showHeader": true,
+          "sortBy": [
+            {
+              "desc": true,
+              "displayName": "Failed sends"
+            }
+          ]
+        },
+        "targets": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "round(sum by (ieee_address) (increase(zigbee2mqtt_device_messages_sent_total{job=~\"$job\", status=\"failure\"}[$__range])) > 0) * on (ieee_address) group_left (friendly_name) max by (ieee_address, friendly_name) (zigbee2mqtt_device_info{job=~\"$job\"})",
+            "format": "table",
+            "instant": true,
+            "legendFormat": "",
+            "range": false,
+            "refId": "A"
+          },
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "round(sum by (ieee_address) (increase(zigbee2mqtt_adapter_data_confirms_total{job=~\"$job\", status!=\"SUCCESS\", ieee_address!=\"\"}[$__range])) > 0) * on (ieee_address) group_left (friendly_name) max by (ieee_address, friendly_name) (zigbee2mqtt_device_info{job=~\"$job\"})",
+            "format": "table",
+            "instant": true,
+            "legendFormat": "",
+            "range": false,
+            "refId": "B"
+          },
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "round(sum by (ieee_address) (increase(zigbee2mqtt_adapter_retries_total{job=~\"$job\", ieee_address!=\"\"}[$__range])) > 0) * on (ieee_address) group_left (friendly_name) max by (ieee_address, friendly_name) (zigbee2mqtt_device_info{job=~\"$job\"})",
+            "format": "table",
+            "instant": true,
+            "legendFormat": "",
+            "range": false,
+            "refId": "C"
+          }
+        ],
+        "title": "Struggling devices (selected range)",
+        "transformations": [
+          {
+            "id": "merge",
+            "options": {}
+          },
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {
+                "Time": true
+              },
+              "indexByName": {
+                "Value #A": 2,
+                "Value #B": 3,
+                "Value #C": 4,
+                "friendly_name": 0,
+                "ieee_address": 1
+              },
+              "renameByName": {
+                "Value #A": "Failed sends",
+                "Value #B": "Radio failures",
+                "Value #C": "Retries"
               }
             }
           }
@@ -860,7 +1127,7 @@
     "timezone": "browser",
     "title": "zigbee2mqtt - Overview",
     "uid": "zigbee2mqtt-overview",
-    "version": 9
+    "version": 13
   },
   "meta": {
     "annotationsPermissions": {
@@ -889,9 +1156,9 @@
     "provisionedExternalId": "",
     "slug": "zigbee2mqtt-overview",
     "type": "db",
-    "updated": "2026-11-01T13:19:05Z",
+    "updated": "2026-12-15T09:50:39Z",
     "updatedBy": "tomwilkiepersonal",
     "url": "/d/zigbee2mqtt-overview/zigbee2mqtt-overview",
-    "version": 9
+    "version": 13
   }
 }

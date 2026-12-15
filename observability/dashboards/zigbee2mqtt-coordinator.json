@@ -739,6 +739,427 @@
           }
         ],
         "type": "table"
+      },
+      {
+        "collapsed": false,
+        "gridPos": {
+          "h": 1,
+          "w": 24,
+          "x": 0,
+          "y": 25
+        },
+        "id": 60,
+        "panels": [],
+        "title": "Z-Stack adapter",
+        "type": "row"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus_datasource}"
+        },
+        "description": "Every Z-Stack data confirm, successes included, by status. SUCCESS means the next hop acknowledged the frame. TIMEOUT means no confirm arrived. Any other status is a MAC or network error.",
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "palette-classic"
+            },
+            "custom": {
+              "drawStyle": "line",
+              "fillOpacity": 10,
+              "lineWidth": 1,
+              "showPoints": "never",
+              "stacking": {
+                "group": "A",
+                "mode": "normal"
+              }
+            },
+            "unit": "cps"
+          },
+          "overrides": [
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "SUCCESS"
+              },
+              "properties": [
+                {
+                  "id": "color",
+                  "value": {
+                    "fixedColor": "green",
+                    "mode": "fixed"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 8,
+          "x": 0,
+          "y": 26
+        },
+        "id": 61,
+        "options": {
+          "legend": {
+            "calcs": [
+              "mean",
+              "lastNotNull"
+            ],
+            "displayMode": "table",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "sum by (status) (rate(zigbee2mqtt_adapter_data_confirms_total{job=~\"$job\"}[$__rate_interval]))",
+            "legendFormat": "{{status}}",
+            "refId": "A"
+          }
+        ],
+        "title": "Data confirms by status",
+        "type": "timeseries"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus_datasource}"
+        },
+        "description": "The share of data confirms that were not SUCCESS: the radio-level failure ratio.",
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "palette-classic"
+            },
+            "custom": {
+              "axisSoftMax": 0.01,
+              "drawStyle": "line",
+              "fillOpacity": 10,
+              "lineWidth": 1,
+              "showPoints": "never"
+            },
+            "min": 0,
+            "unit": "percentunit"
+          },
+          "overrides": [
+            {
+              "matcher": {
+                "id": "byName",
+                "options": "failure ratio"
+              },
+              "properties": [
+                {
+                  "id": "color",
+                  "value": {
+                    "fixedColor": "red",
+                    "mode": "fixed"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 8,
+          "x": 8,
+          "y": 26
+        },
+        "id": 62,
+        "options": {
+          "legend": {
+            "calcs": [
+              "mean",
+              "lastNotNull"
+            ],
+            "displayMode": "list",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "(sum(rate(zigbee2mqtt_adapter_data_confirms_total{job=~\"$job\", status!=\"SUCCESS\"}[$__rate_interval])) or vector(0)) / sum(rate(zigbee2mqtt_adapter_data_confirms_total{job=~\"$job\"}[$__rate_interval]))",
+            "legendFormat": "failure ratio",
+            "refId": "A"
+          }
+        ],
+        "title": "Data confirm failure ratio",
+        "type": "timeseries"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus_datasource}"
+        },
+        "description": "The depth of the adapter's send queue as each unicast send starts, counting that send. 1 means the send did not wait.",
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "palette-classic"
+            },
+            "custom": {
+              "drawStyle": "line",
+              "fillOpacity": 10,
+              "lineWidth": 1,
+              "showPoints": "never"
+            },
+            "unit": "short"
+          },
+          "overrides": []
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 8,
+          "x": 16,
+          "y": 26
+        },
+        "id": 63,
+        "options": {
+          "legend": {
+            "calcs": [
+              "mean",
+              "lastNotNull"
+            ],
+            "displayMode": "table",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "histogram_quantile(0.5, sum by (le) (rate(zigbee2mqtt_adapter_send_queue_length_bucket{job=~\"$job\"}[$__rate_interval])))",
+            "legendFormat": "p50",
+            "refId": "A"
+          },
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "histogram_quantile(0.95, sum by (le) (rate(zigbee2mqtt_adapter_send_queue_length_bucket{job=~\"$job\"}[$__rate_interval])))",
+            "legendFormat": "p95",
+            "refId": "B"
+          },
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "histogram_quantile(0.99, sum by (le) (rate(zigbee2mqtt_adapter_send_queue_length_bucket{job=~\"$job\"}[$__rate_interval])))",
+            "legendFormat": "p99",
+            "refId": "C"
+          }
+        ],
+        "title": "Send queue depth",
+        "type": "timeseries"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus_datasource}"
+        },
+        "description": "Routing indications from the coordinator, per minute. source_route: a source route was recorded for a device. many_to_one: a many-to-one route request was heard. A change in rate shows mesh churn.",
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "palette-classic"
+            },
+            "custom": {
+              "drawStyle": "line",
+              "fillOpacity": 10,
+              "lineWidth": 1,
+              "showPoints": "never"
+            },
+            "unit": "cpm"
+          },
+          "overrides": []
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 8,
+          "x": 0,
+          "y": 34
+        },
+        "id": 64,
+        "options": {
+          "legend": {
+            "calcs": [
+              "mean",
+              "lastNotNull"
+            ],
+            "displayMode": "table",
+            "placement": "bottom",
+            "showLegend": true
+          },
+          "tooltip": {
+            "mode": "multi",
+            "sort": "desc"
+          }
+        },
+        "targets": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "sum by (type) (rate(zigbee2mqtt_adapter_route_indications_total{job=~\"$job\"}[$__rate_interval])) * 60",
+            "legendFormat": "{{type}}",
+            "refId": "A"
+          }
+        ],
+        "title": "Route indications",
+        "type": "timeseries"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus_datasource}"
+        },
+        "description": "How many relays the recorded source routes had, over the selected range. 0 means the device is a direct neighbour of the coordinator.",
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "palette-classic"
+            },
+            "decimals": 0,
+            "min": 0,
+            "unit": "short"
+          },
+          "overrides": []
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 8,
+          "x": 8,
+          "y": 34
+        },
+        "id": 65,
+        "options": {
+          "displayMode": "basic",
+          "namePlacement": "left",
+          "orientation": "horizontal",
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ],
+            "fields": "",
+            "values": false
+          },
+          "showUnfilled": true,
+          "sizing": "auto",
+          "valueMode": "color"
+        },
+        "targets": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "sum by (le) (increase(zigbee2mqtt_adapter_source_route_relays_bucket{job=~\"$job\"}[$__range]))",
+            "format": "heatmap",
+            "instant": true,
+            "legendFormat": "{{le}}",
+            "range": false,
+            "refId": "A"
+          }
+        ],
+        "title": "Source route relays (selected range)",
+        "type": "bargauge"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus_datasource}"
+        },
+        "description": "Route discoveries that the adapter started, over the selected range. It counts only on device announces and send failures, so it is usually 0.",
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "thresholds"
+            },
+            "decimals": 0,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "green",
+                  "value": null
+                },
+                {
+                  "color": "orange",
+                  "value": 5
+                }
+              ]
+            },
+            "unit": "short"
+          },
+          "overrides": []
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 8,
+          "x": 16,
+          "y": 34
+        },
+        "id": 66,
+        "options": {
+          "colorMode": "background",
+          "graphMode": "none",
+          "justifyMode": "auto",
+          "orientation": "auto",
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ],
+            "fields": "",
+            "values": false
+          },
+          "showPercentChange": false,
+          "textMode": "auto",
+          "wideLayout": true
+        },
+        "targets": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${prometheus_datasource}"
+            },
+            "expr": "round(sum(increase(zigbee2mqtt_adapter_route_discoveries_total{job=~\"$job\"}[$__range]))) or vector(0)",
+            "instant": true,
+            "legendFormat": "Route discoveries",
+            "range": false,
+            "refId": "A"
+          }
+        ],
+        "title": "Route discoveries (selected range)",
+        "type": "stat"
       }
     ],
     "preload": false,
@@ -804,7 +1225,7 @@
     "timezone": "browser",
     "title": "zigbee2mqtt - Coordinator",
     "uid": "zigbee2mqtt-coordinator",
-    "version": 3
+    "version": 5
   },
   "meta": {
     "annotationsPermissions": {
@@ -833,9 +1254,9 @@
     "provisionedExternalId": "",
     "slug": "zigbee2mqtt-coordinator",
     "type": "db",
-    "updated": "2026-11-01T13:19:07Z",
+    "updated": "2026-12-15T09:27:28Z",
     "updatedBy": "tomwilkiepersonal",
     "url": "/d/zigbee2mqtt-coordinator/zigbee2mqtt-coordinator",
-    "version": 3
+    "version": 5
   }
 }
