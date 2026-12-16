@@ -83,7 +83,7 @@ and rejects any change with `entity_missing`.
 
 After any light rename, read every instance's `lights` and confirm that each ID resolves:
 
-```
+```text
 ha_get_integration(domain="adaptive_lighting", include_options=True)
 ```
 

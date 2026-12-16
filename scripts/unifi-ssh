@@ -34,7 +34,8 @@ case "${1:-}" in
   *) usage ;;
 esac
 
-export SSH_ASKPASS="$(realpath "$0")" SSH_ASKPASS_REQUIRE=force
+SSH_ASKPASS="$(realpath "$0")"
+export SSH_ASKPASS SSH_ASKPASS_REQUIRE=force
 
 # accept-new: with askpass forced, a host-key yes/no prompt would be answered
 # with the password and fail.

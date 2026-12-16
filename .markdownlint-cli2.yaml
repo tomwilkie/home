@@ -1,0 +1,18 @@
+# Markdown lint settings for scripts/lint and CI.
+config:
+  # Prose wraps at about 100 columns, but tables and long links can't.
+  MD013: false
+  # CLAUDE.md, which README.md links to, uses a top-level heading for each section.
+  MD025: false
+  # Tables are padded by hand or not at all, and both read fine.
+  MD060: false
+  # Sections in different documents can share a heading, such as "Setup".
+  MD024:
+    siblings_only: true
+globs:
+  - "**/*.md"
+ignores:
+  - esphome/clock/**
+  - esphome/doorbell/**
+  - observability/dashboards/unpoller/**
+  - node_modules/**

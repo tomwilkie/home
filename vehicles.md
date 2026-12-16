@@ -76,4 +76,3 @@ sensors are text. The Grafana alert in
 - **Create both helpers when you add a car,** in the template helper's setup form with the car's device selected, after you rename the car's entities so that `SOURCE` is the `garage_` ID. The entity name then composes with the device name, and the helper's entity ID gets the area prefix. The alert's pattern picks the entity up with no change.
 - **A helper's template names its source sensor by entity ID,** so renaming a car's entities means updating the `state` of both helpers.
 - **Delete both helpers when you remove a car.** A helper whose source sensor is gone goes `unavailable` and drops out of Prometheus, so it doesn't alert, but it clutters the entity list.
-

@@ -18,7 +18,7 @@ Prefer an MCP tool (`mcp__claude_ai_Home__home-assistant_*`) when one covers the
 
 ## Usage
 
-```
+```text
 scripts/ha-api API_PATH [CURL_FLAGS...]
 ```
 

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Check tracked files for data that the PII and secrets policy in CLAUDE.md forbids.
+# CI runs it on every pull request; run it locally before you push.
+#
+#   scripts/check-pii
+#
+# It catches the shapes of forbidden data, not the data itself, so that the script doesn't
+# have to commit the postcode or a registration number to find them. Gitleaks, in CI, looks
+# for credentials.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+status=0
+
+# check NAME PATTERN ALLOW: report each match of PATTERN (a Perl regular expression) that
+# ALLOW doesn't match. ALLOW is tested against the matched text alone, so that a private
+# address on the same line doesn't hide a public one.
+check() {
+  local name="$1" pattern="$2" allow="$3" matches
+  matches="$(git grep -nIoP "$pattern" -- . ':!scripts/check-pii' |
+    awk -F: -v allow="$allow" '{ m = $0; sub(/^[^:]*:[^:]*:/, "", m); if (allow == "" || m !~ allow) print }' || true)"
+  if [[ -n "$matches" ]]; then
+    echo "::error::$name found. Replace it with a placeholder (see CLAUDE.md):"
+    echo "$matches"
+    status=1
+  fi
+}
+
+# Public IPv4 addresses. Private, loopback, link-local, unspecified and documentation
+# (RFC 5737) addresses are allowed, and so are the public DNS resolvers that
+# network-security.md blocks.
+check "Public IP address" \
+  '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' \
+  '^(10|127)\\.|^192\\.168\\.|^172\\.(1[6-9]|2[0-9]|3[01])\\.|^169\\.254\\.|^0\\.0\\.0\\.0$|^255\\.255\\.|^(192\\.0\\.2|198\\.51\\.100|203\\.0\\.113)\\.|^(1\\.1\\.1\\.1|1\\.0\\.0\\.1|8\\.8\\.8\\.8|8\\.8\\.4\\.4|9\\.9\\.9\\.9|149\\.112\\.112\\.112|208\\.67\\.222\\.222|208\\.67\\.220\\.220|94\\.140\\.14\\.14|94\\.140\\.15\\.15|4\\.2\\.2\\.[12]|4\\.4\\.4\\.4|64\\.6\\.6[45]\\.6)$'
+
+# UK postcodes, such as "AB1 2CD".
+check "UK postcode" '\b[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}\b' ''
+
+# UK vehicle registration numbers. The placeholder "AB12 CDE" is allowed.
+check "Vehicle registration number" '\b[A-Z]{2}[0-9]{2} ?[A-Z]{3}\b' '^AB12 ?CDE$'
+
+# A key at the end of a camera stream URL. Write <key> instead.
+check "Camera stream key" 'rtsps?://[^ <"]+/[A-Za-z0-9]{8,}' ''
+
+# Email addresses, other than Tom's own in authorship metadata, local hostnames and
+# placeholders.
+check "Email address" \
+  '(author: .*<)?[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' \
+  '^author: |\\.local$|@email\\.com$|@example\\.(com|org)$|^noreply@'
+
+exit "$status"

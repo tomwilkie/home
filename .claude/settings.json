@@ -1,4 +1,12 @@
 {
+  "extraKnownMarketplaces": {
+    "tomwilkie-skills": {
+      "source": {
+        "source": "github",
+        "repo": "tomwilkie/skills"
+      }
+    }
+  },
   "enabledPlugins": {
     "docs-style@tomwilkie-skills": true
   }

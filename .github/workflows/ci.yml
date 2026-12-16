@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pii:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check for forbidden data (see the PII and secrets policy in CLAUDE.md)
+        run: scripts/check-pii
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: yamllint
+        env:
+          # renovate: datasource=pypi depName=yamllint
+          YAMLLINT_VERSION: 1.38.0
+        run: pipx run "yamllint==${YAMLLINT_VERSION}" --strict .
+      - name: markdownlint
+        env:
+          # renovate: datasource=npm depName=markdownlint-cli2
+          MARKDOWNLINT_VERSION: 0.24.2
+        run: npx --yes "markdownlint-cli2@${MARKDOWNLINT_VERSION}"
+      - name: shellcheck
+        run: shellcheck scripts/*
+      - name: JSON
+        run: git ls-files -z '*.json' | xargs -0 -n1 jq empty
+
+  alloy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check formatting (fix locally with `alloy fmt -w`)
+        env:
+          # renovate: datasource=docker depName=grafana/alloy
+          ALLOY_VERSION: v1.22.1
+        run: |
+          for f in observability/alloy/config.alloy observability/nas/config.alloy; do
+            docker run --rm -v "$PWD:/w" -w /w "grafana/alloy:${ALLOY_VERSION}" fmt "$f" | diff -u "$f" -
+          done
