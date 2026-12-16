@@ -386,7 +386,7 @@ A log review found about 4.7 million journal lines a day with no `unit` or `leve
 all of them were kernel audit records (AVC, SYSCALL and PROCTITLE lines) of AppArmor denying
 Alloy's ptrace reads:
 
-```
+```text
 AVC apparmor="DENIED" operation="ptrace" profile="docker-default" comm="alloy" requested_mask="read" peer="hassio-supervisor"
 ```
 
@@ -694,7 +694,7 @@ The house had no hot water or heating for six hours. The 04:00 restart hit a fiv
 timeout to `sso.hivehome.com` during Hive's setup, and the entry landed in `SETUP_ERROR` until a
 manual reload at 09:59. `automation.morning_hot_water` fired at 07:00 and failed in 2 ms:
 
-```
+```text
 07:00:01 ERROR [automation.morning_hot_water] Morning Hot Water: Error executing
 script. Service not found for call_service at pos 1: Action hive.boost_hot_water not found
 ```

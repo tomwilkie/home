@@ -324,7 +324,7 @@ Two gaps remain:
 Three `nat PREROUTING` rules per IOT-zone interface on the UDM, `br2` (IOT) and `br5` (Nursery),
 sit above UniFi's `UBIOS_PREROUTING_JUMP`. For `br2`:
 
-```
+```text
 iptables -t nat -I PREROUTING -i br2 -p udp --dport 123 ! -d 192.168.0.12 -j DNAT --to-destination 192.168.0.12  # NTP -> chrony
 iptables -t nat -I PREROUTING -i br2 -p udp --dport 53  ! -d 192.168.0.12 -j DNAT --to-destination 192.168.0.12  # DNS -> AdGuard
 iptables -t nat -I PREROUTING -i br2 -p tcp --dport 53  ! -d 192.168.0.12 -j DNAT --to-destination 192.168.0.12  # DNS -> AdGuard
@@ -367,7 +367,7 @@ lines reach Loki over the syslog pipeline described in
 [_UniFi firewall and DNS logs_](observability.md#unifi-firewall-and-dns-logs). To list a
 device's destinations, query:
 
-```
+```text
 {log_type="firewall", rule="Log IOT to Internet (ALLOW)"} |= "SRC=192.168.2.67"
 ```
 
@@ -472,7 +472,7 @@ The test that confirmed doorbell support is in
 To audit without the UI, query Traffic Flows by source network through the `unifi-network` MCP
 server:
 
-```
+```text
 unifi_get_traffic_flows(source_network_id="63ae39d7-c21f-4d0e-9503-e5418d0e0600", within_hours=168)   # IOT
 unifi_get_traffic_flows(source_network_id="f8fe2d4e-4046-4c3c-a4cf-346211bfbda1", within_hours=168)   # Cameras
 unifi_get_traffic_flows(source_network_id="b4cf0b75-0452-4bfb-9f86-b04bd5dae468", within_hours=168)   # Nursery

@@ -73,7 +73,7 @@ The following patterns are the common false positives. Report them as Info:
 
 Output one punch list grouped by severity. Each item has the following form:
 
-```
+```text
 **[CRITICAL|WARNING|INFO]** `entity_or_integration`
 Symptom: <one sentence>
 Action: <concise suggested fix>, with an offer to implement it where that fits

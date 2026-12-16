@@ -170,7 +170,7 @@ their schedule, because on a 04:00 start the rest of the routine is unwanted.
 `calendar.tom_wilkie_s_personal_calendar` receives flight events that Gmail creates from booking
 confirmations:
 
-```
+```text
 summary:  "Flight to Stockholm (BA 770)"
 start:    2026-08-17T07:05:00+01:00
 location: "London LHR"
@@ -219,7 +219,7 @@ Heathrow departure's boost, as recorded in
 The automation acts only when the flight forces a shower earlier than the normal wake time, so
 that an afternoon departure does not schedule a midday boost:
 
-```
+```text
 shower_time = departure - input_number.flight_lead_time
 normal_wake = weekend_wakeup_time if the flight day is Saturday or Sunday, else weekday_wakeup_time
 boost_time  = shower_time - 1 hour

@@ -5,299 +5,311 @@
 // because that module still calls the deprecated json_decode() and we don't use
 // its traces or profiles receivers.
 remote.http "grafana_cloud" {
-  url = "https://grafana.com/api/instances/" + sys.env("STACK_NAME")
-  client {
-    bearer_token = sys.env("ACCESS_TOKEN")
-  }
-  poll_frequency = "24h"
+	url = "https://grafana.com/api/instances/" + sys.env("STACK_NAME")
+
+	client {
+		bearer_token = sys.env("ACCESS_TOKEN")
+	}
+	poll_frequency = "24h"
 }
 
 prometheus.remote_write "grafana_cloud" {
-  endpoint {
-    url = encoding.from_json(remote.http.grafana_cloud.content)["hmInstancePromUrl"] + "/api/prom/push"
+	endpoint {
+		url = encoding.from_json(remote.http.grafana_cloud.content)["hmInstancePromUrl"] + "/api/prom/push"
 
-    basic_auth {
-      username = encoding.from_json(remote.http.grafana_cloud.content)["hmInstancePromId"]
-      password = sys.env("ACCESS_TOKEN")
-    }
-  }
+		basic_auth {
+			username = encoding.from_json(remote.http.grafana_cloud.content)["hmInstancePromId"]
+			password = sys.env("ACCESS_TOKEN")
+		}
+	}
 }
 
 loki.write "grafana_cloud" {
-  endpoint {
-    url = encoding.from_json(remote.http.grafana_cloud.content)["hlInstanceUrl"] + "/loki/api/v1/push"
+	endpoint {
+		url = encoding.from_json(remote.http.grafana_cloud.content)["hlInstanceUrl"] + "/loki/api/v1/push"
 
-    basic_auth {
-      username = encoding.from_json(remote.http.grafana_cloud.content)["hlInstanceId"]
-      password = sys.env("ACCESS_TOKEN")
-    }
-  }
+		basic_auth {
+			username = encoding.from_json(remote.http.grafana_cloud.content)["hlInstanceId"]
+			password = sys.env("ACCESS_TOKEN")
+		}
+	}
 }
 
 // ── Alloy self-monitoring ─────────────────────────────────────────────────────
 logging {
-  level    = "info"
-  format   = "logfmt"
-  write_to = [loki.process.alloy.receiver]
+	level    = "info"
+	format   = "logfmt"
+	write_to = [loki.process.alloy.receiver]
 }
 
 loki.process "alloy" {
-  forward_to = [loki.write.grafana_cloud.receiver]
+	forward_to = [loki.write.grafana_cloud.receiver]
 
-  stage.static_labels {
-    values = {
-      instance     = constants.hostname,
-      job          = "integrations/alloy",
-      service_name = "alloy",
-    }
-  }
+	stage.static_labels {
+		values = {
+			instance     = constants.hostname,
+			job          = "integrations/alloy",
+			service_name = "alloy",
+		}
+	}
 }
 
 prometheus.exporter.self "integrations_alloy_health" { }
 
 discovery.relabel "integrations_alloy_health" {
-  targets = prometheus.exporter.self.integrations_alloy_health.targets
+	targets = prometheus.exporter.self.integrations_alloy_health.targets
 
-  rule {
-    replacement = constants.hostname
-    target_label  = "instance"
-  }
+	rule {
+		replacement  = constants.hostname
+		target_label = "instance"
+	}
 
-  rule {
-    target_label = "job"
-    replacement  = "integrations/alloy"
-  }
+	rule {
+		target_label = "job"
+		replacement  = "integrations/alloy"
+	}
 }
 
 prometheus.scrape "integrations_alloy_health" {
-  forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
-  targets         = discovery.relabel.integrations_alloy_health.output
-  scrape_interval = "60s"
-  job_name        = "integrations/alloy"
+	forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
+	targets         = discovery.relabel.integrations_alloy_health.output
+	scrape_interval = "60s"
+	job_name        = "integrations/alloy"
 }
 
 // Continuous profiles of Alloy itself, scraped from its own pprof endpoints on
 // the HTTP server port and sent to Grafana Cloud Profiles.
 pyroscope.write "grafana_cloud" {
-  endpoint {
-    url = encoding.from_json(remote.http.grafana_cloud.content)["hpInstanceUrl"]
+	endpoint {
+		url = encoding.from_json(remote.http.grafana_cloud.content)["hpInstanceUrl"]
 
-    basic_auth {
-      username = encoding.from_json(remote.http.grafana_cloud.content)["hpInstanceId"]
-      password = sys.env("ACCESS_TOKEN")
-    }
-  }
+		basic_auth {
+			username = encoding.from_json(remote.http.grafana_cloud.content)["hpInstanceId"]
+			password = sys.env("ACCESS_TOKEN")
+		}
+	}
 }
 
 pyroscope.scrape "alloy" {
-  targets = [
-    {
-      "__address__"  = "localhost:12345",
-      "service_name" = "alloy",
-      "instance"     = constants.hostname,
-      "job"          = "integrations/alloy",
-    },
-  ]
-  forward_to = [pyroscope.write.grafana_cloud.receiver]
+	targets = [
+		{
+			"__address__"  = "localhost:12345",
+			"service_name" = "alloy",
+			"instance"     = constants.hostname,
+			"job"          = "integrations/alloy",
+		},
+	]
+	forward_to = [pyroscope.write.grafana_cloud.receiver]
 }
 
 // Profiles pushed by the ha-pyroscope integration inside Home Assistant Core,
 // forwarded with the Grafana Cloud credentials above so Home Assistant holds
 // none. Localhost only: the receiver has no auth.
 pyroscope.receive_http "homeassistant" {
-  http {
-    listen_address = "127.0.0.1"
-    listen_port    = 4040
-  }
-  grpc {
-    listen_address = "127.0.0.1"
-  }
-  forward_to = [pyroscope.write.grafana_cloud.receiver]
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 4040
+	}
+
+	grpc {
+		listen_address = "127.0.0.1"
+	}
+	forward_to = [pyroscope.write.grafana_cloud.receiver]
 }
 
 // ── Node metrics ──────────────────────────────────────────────────────────────
 prometheus.exporter.unix "integrations_node_exporter" {
-  procfs_path = "/host/proc"
-  sysfs_path  = "/host/sys"
+	procfs_path = "/host/proc"
+	sysfs_path  = "/host/sys"
 
-  disable_collectors = ["ipvs", "btrfs", "infiniband", "xfs", "zfs"]
+	disable_collectors = ["ipvs", "btrfs", "infiniband", "xfs", "zfs"]
 
-  filesystem {
-    fs_types_exclude     = "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|tmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$"
-    mount_points_exclude = "^/(dev|proc|run/credentials/.+|sys|var/lib/docker/.+)($|/)"
-    mount_timeout        = "5s"
-  }
+	filesystem {
+		fs_types_exclude     = "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|tmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$"
+		mount_points_exclude = "^/(dev|proc|run/credentials/.+|sys|var/lib/docker/.+)($|/)"
+		mount_timeout        = "5s"
+	}
 
-  netclass {
-    ignored_devices = "^(veth.*|cali.*|[a-f0-9]{15})$"
-  }
+	netclass {
+		ignored_devices = "^(veth.*|cali.*|[a-f0-9]{15})$"
+	}
 
-  netdev {
-    device_exclude = "^(veth.*|cali.*|[a-f0-9]{15})$"
-  }
+	netdev {
+		device_exclude = "^(veth.*|cali.*|[a-f0-9]{15})$"
+	}
 }
 
 discovery.relabel "integrations_node_exporter" {
-  targets = prometheus.exporter.unix.integrations_node_exporter.targets
+	targets = prometheus.exporter.unix.integrations_node_exporter.targets
 
-  rule {
-    target_label = "instance"
-    replacement  = constants.hostname
-  }
-  rule {
-    target_label = "job"
-    replacement  = "integrations/node_exporter"
-  }
+	rule {
+		target_label = "instance"
+		replacement  = constants.hostname
+	}
+
+	rule {
+		target_label = "job"
+		replacement  = "integrations/node_exporter"
+	}
 }
 
 prometheus.scrape "integrations_node_exporter" {
-  targets         = discovery.relabel.integrations_node_exporter.output
-  forward_to      = [prometheus.relabel.integrations_node_exporter.receiver]
-  scrape_interval = "60s"
+	targets         = discovery.relabel.integrations_node_exporter.output
+	forward_to      = [prometheus.relabel.integrations_node_exporter.receiver]
+	scrape_interval = "60s"
 }
 
 prometheus.relabel "integrations_node_exporter" {
-  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+	forward_to = [prometheus.remote_write.grafana_cloud.receiver]
 
-  rule {
-    source_labels = ["__name__"]
-    regex         = "node_scrape_collector_.+"
-    action        = "drop"
-  }
+	rule {
+		source_labels = ["__name__"]
+		regex         = "node_scrape_collector_.+"
+		action        = "drop"
+	}
 }
 
 // ── Container metrics (cAdvisor) ──────────────────────────────────────────────
 prometheus.exporter.cadvisor "integrations_cadvisor" {
-  docker_host = "unix:///var/run/docker.sock"
-  docker_only = true
+	docker_host = "unix:///var/run/docker.sock"
+	docker_only = true
 
-  // Setting this replaces cAdvisor's default list, so it repeats the defaults
-  // and adds "disk". The disk usage metrics come from a once-a-minute walk of
-  // every container's filesystem, which was about half of Alloy's CPU.
-  // "diskIO" (read and write bytes) is cheap and stays on.
-  disabled_metrics = [
-    "advtcp", "cpu_topology", "cpuset", "hugetlb", "memory_numa", "process",
-    "referenced_memory", "resctrl", "sched", "tcp", "udp", "disk",
-  ]
+	// Setting this replaces cAdvisor's default list, so it repeats the defaults
+	// and adds "disk". The disk usage metrics come from a once-a-minute walk of
+	// every container's filesystem, which was about half of Alloy's CPU.
+	// "diskIO" (read and write bytes) is cheap and stays on.
+	disabled_metrics = [
+		"advtcp", "cpu_topology", "cpuset", "hugetlb", "memory_numa", "process",
+		"referenced_memory", "resctrl", "sched", "tcp", "udp", "disk",
+	]
 }
 
 discovery.relabel "integrations_cadvisor" {
-  targets = prometheus.exporter.cadvisor.integrations_cadvisor.targets
+	targets = prometheus.exporter.cadvisor.integrations_cadvisor.targets
 
-  rule {
-    target_label = "job"
-    replacement  = "integrations/docker"
-  }
-  rule {
-    target_label = "instance"
-    replacement  = constants.hostname
-  }
+	rule {
+		target_label = "job"
+		replacement  = "integrations/docker"
+	}
+
+	rule {
+		target_label = "instance"
+		replacement  = constants.hostname
+	}
 }
 
 prometheus.scrape "integrations_cadvisor" {
-  targets         = discovery.relabel.integrations_cadvisor.output
-  forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
-  scrape_interval = "60s"
+	targets         = discovery.relabel.integrations_cadvisor.output
+	forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
+	scrape_interval = "60s"
 }
 
 // ── Systemd journal logs ──────────────────────────────────────────────────────
 loki.source.journal "system" {
-  path          = "/var/log/journal"
-  forward_to    = [loki.write.grafana_cloud.receiver]
-  relabel_rules = loki.relabel.journal.rules
+	path          = "/var/log/journal"
+	forward_to    = [loki.write.grafana_cloud.receiver]
+	relabel_rules = loki.relabel.journal.rules
 
-  labels = {
-    job      = "integrations/linux",
-    instance = constants.hostname,
-  }
+	labels = {
+		job      = "integrations/linux",
+		instance = constants.hostname,
+	}
 }
 
 loki.relabel "journal" {
-  forward_to = []
+	forward_to = []
 
-  rule {
-    target_label = "service_name"
-    replacement  = "linux"
-  }
-  rule {
-    source_labels = ["__journal__systemd_unit"]
-    target_label  = "unit"
-  }
-  rule {
-    source_labels = ["__journal_priority_keyword"]
-    target_label  = "level"
-  }
-  rule {
-    source_labels = ["__journal_container_name"]
-    target_label  = "container"
-  }
-  // Container stdout reaches journald too, but loki.source.docker already
-  // ships it, so drop the copy. dockerd's own lines carry no container name
-  // and are kept.
-  rule {
-    source_labels = ["__journal_container_name"]
-    regex         = ".+"
-    action        = "drop"
-  }
+	rule {
+		target_label = "service_name"
+		replacement  = "linux"
+	}
+
+	rule {
+		source_labels = ["__journal__systemd_unit"]
+		target_label  = "unit"
+	}
+
+	rule {
+		source_labels = ["__journal_priority_keyword"]
+		target_label  = "level"
+	}
+
+	rule {
+		source_labels = ["__journal_container_name"]
+		target_label  = "container"
+	}
+	// Container stdout reaches journald too, but loki.source.docker already
+	// ships it, so drop the copy. dockerd's own lines carry no container name
+	// and are kept.
+	rule {
+		source_labels = ["__journal_container_name"]
+		regex         = ".+"
+		action        = "drop"
+	}
 }
 
 // ── Docker container logs ─────────────────────────────────────────────────────
 discovery.docker "logs_integrations_docker" {
-  host             = "unix:///var/run/docker.sock"
-  refresh_interval = "5s"
+	host             = "unix:///var/run/docker.sock"
+	refresh_interval = "5s"
 }
 
 discovery.relabel "logs_integrations_docker" {
-  targets = []
+	targets = []
 
-  // Alloy's own stdout is already captured by the dedicated logging{} block
-  // (service_name="alloy"); dropping its container here avoids duplicate logs.
-  rule {
-    source_labels = ["__meta_docker_container_name"]
-    regex         = "/observability[-_]alloy[-_].*"
-    action        = "drop"
-  }
-  rule {
-    target_label = "job"
-    replacement  = "integrations/docker"
-  }
-  rule {
-    target_label = "instance"
-    replacement  = constants.hostname
-  }
-  rule {
-    source_labels = ["__meta_docker_container_name"]
-    regex         = "/(.*)"
-    target_label  = "container"
-  }
-  // service_name = container name with the Supervisor's add-on prefix stripped.
-  // Add-on containers are named <kind>_<repo>_<slug>: <kind> was "addon" and is
-  // now "app" (Supervisor renamed add-ons to apps), and <repo> is "core",
-  // "local" or an 8-hex repository hash. Match any <kind> rather than naming
-  // it, so the next rename does not leak the prefix into service_name again.
-  // hassio_* and compose containers have no <repo> segment and pass unchanged.
-  rule {
-    source_labels = ["__meta_docker_container_name"]
-    regex         = "/(?:[a-z]+_(?:core|local|[0-9a-f]{8})_)?(.*)"
-    target_label  = "service_name"
-    replacement   = "$1"
-  }
-  rule {
-    source_labels = ["__meta_docker_container_log_stream"]
-    target_label  = "stream"
-  }
-  rule {
-    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
-    target_label  = "compose_service"
-  }
+	// Alloy's own stdout is already captured by the dedicated logging{} block
+	// (service_name="alloy"); dropping its container here avoids duplicate logs.
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/observability[-_]alloy[-_].*"
+		action        = "drop"
+	}
+
+	rule {
+		target_label = "job"
+		replacement  = "integrations/docker"
+	}
+
+	rule {
+		target_label = "instance"
+		replacement  = constants.hostname
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/(.*)"
+		target_label  = "container"
+	}
+	// service_name = container name with the Supervisor's add-on prefix stripped.
+	// Add-on containers are named <kind>_<repo>_<slug>: <kind> was "addon" and is
+	// now "app" (Supervisor renamed add-ons to apps), and <repo> is "core",
+	// "local" or an 8-hex repository hash. Match any <kind> rather than naming
+	// it, so the next rename does not leak the prefix into service_name again.
+	// hassio_* and compose containers have no <repo> segment and pass unchanged.
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/(?:[a-z]+_(?:core|local|[0-9a-f]{8})_)?(.*)"
+		target_label  = "service_name"
+		replacement   = "$1"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_log_stream"]
+		target_label  = "stream"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		target_label  = "compose_service"
+	}
 }
 
 loki.source.docker "logs_integrations_docker" {
-  host             = "unix:///var/run/docker.sock"
-  targets          = discovery.docker.logs_integrations_docker.targets
-  forward_to       = [loki.process.docker.receiver]
-  relabel_rules    = discovery.relabel.logs_integrations_docker.rules
-  refresh_interval = "5s"
+	host             = "unix:///var/run/docker.sock"
+	targets          = discovery.docker.logs_integrations_docker.targets
+	forward_to       = [loki.process.docker.receiver]
+	relabel_rules    = discovery.relabel.logs_integrations_docker.rules
+	refresh_interval = "5s"
 }
 
 // ESPHome devices with "Subscribe to logs from the device" on in their Home
@@ -315,83 +327,90 @@ loki.source.docker "logs_integrations_docker" {
 // label tells the two paths apart. Keep subscription off for the devices that
 // send syslog, or their lines arrive twice.
 loki.process "docker" {
-  forward_to = [loki.write.grafana_cloud.receiver]
+	forward_to = [loki.write.grafana_cloud.receiver]
 
-  stage.match {
-    // Device lines only: the logger also writes Home Assistant's own warnings,
-    // which have no "[X][component]" prefix and stay in the homeassistant stream.
-    selector = "{service_name=\"homeassistant\"} |~ \"\\\\[homeassistant\\\\.components\\\\.esphome\\\\.manager\\\\] .+?: \\\\[[A-Z]{1,2}\\\\]\\\\[\""
+	stage.match {
+		// Device lines only: the logger also writes Home Assistant's own warnings,
+		// which have no "[X][component]" prefix and stay in the homeassistant stream.
+		selector = "{service_name=\"homeassistant\"} |~ \"\\\\[homeassistant\\\\.components\\\\.esphome\\\\.manager\\\\] .+?: \\\\[[A-Z]{1,2}\\\\]\\\\[\""
 
-    stage.replace {
-      expression = "(\\x1b\\[[0-9;]*m)"
-      replace    = ""
-    }
-    stage.regex {
-      expression = "\\[homeassistant\\.components\\.esphome\\.manager\\] (?P<device>.+?): \\[(?P<esp_level>[A-Z]{1,2})\\]\\[(?P<component>[^:\\]]+)(?::[0-9]+)?\\]: ?(?P<msg>.*)$"
-    }
-    stage.template {
-      source   = "instance"
-      template = "{{ Replace (ToLower .device) \" \" \"-\" -1 }}"
-    }
-    stage.template {
-      source   = "level"
-      template = "{{ if eq .esp_level \"E\" }}error{{ else if eq .esp_level \"W\" }}warning{{ else if eq .esp_level \"I\" }}notice{{ else if eq .esp_level \"C\" }}informational{{ else }}debug{{ end }}"
-    }
-    stage.labels {
-      values = {
-        instance  = "instance",
-        component = "component",
-        level     = "level",
-      }
-    }
-    stage.static_labels {
-      values = {
-        job          = "integrations/esphome",
-        service_name = "esphome",
-        source       = "homeassistant",
-      }
-    }
-    stage.label_drop {
-      values = ["container", "stream", "compose_service"]
-    }
-    stage.output {
-      source = "msg"
-    }
-  }
+		stage.replace {
+			expression = "(\\x1b\\[[0-9;]*m)"
+			replace    = ""
+		}
+
+		stage.regex {
+			expression = "\\[homeassistant\\.components\\.esphome\\.manager\\] (?P<device>.+?): \\[(?P<esp_level>[A-Z]{1,2})\\]\\[(?P<component>[^:\\]]+)(?::[0-9]+)?\\]: ?(?P<msg>.*)$"
+		}
+
+		stage.template {
+			source   = "instance"
+			template = "{{ Replace (ToLower .device) \" \" \"-\" -1 }}"
+		}
+
+		stage.template {
+			source   = "level"
+			template = "{{ if eq .esp_level \"E\" }}error{{ else if eq .esp_level \"W\" }}warning{{ else if eq .esp_level \"I\" }}notice{{ else if eq .esp_level \"C\" }}informational{{ else }}debug{{ end }}"
+		}
+
+		stage.labels {
+			values = {
+				instance  = "instance",
+				component = "component",
+				level     = "level",
+			}
+		}
+
+		stage.static_labels {
+			values = {
+				job          = "integrations/esphome",
+				service_name = "esphome",
+				source       = "homeassistant",
+			}
+		}
+
+		stage.label_drop {
+			values = ["container", "stream", "compose_service"]
+		}
+
+		stage.output {
+			source = "msg"
+		}
+	}
 }
 
 // ── Gather Home Assistant metrics ─────────────────────────────────────────────────────
 
 prometheus.scrape "homeassistant" {
-  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
-  targets = [
-    {
-      "__address__" = "localhost:80",
-      "instance" = constants.hostname,
-      "job" = "integrations/homeassistant",
-    },
-  ]
-  scrape_interval = "60s"
-  metrics_path = "/api/prometheus"
-  bearer_token = sys.env("HASS_METRICS_TOKEN")
-  scheme = "http"
+	forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+	targets    = [
+		{
+			"__address__" = "localhost:80",
+			"instance"    = constants.hostname,
+			"job"         = "integrations/homeassistant",
+		},
+	]
+	scrape_interval = "60s"
+	metrics_path    = "/api/prometheus"
+	bearer_token    = sys.env("HASS_METRICS_TOKEN")
+	scheme          = "http"
 }
 
 // ── Gather zigbee2mqtt metrics ────────────────────────────────────────────────
 // Dev/edge zigbee2mqtt exposes a Prometheus endpoint on the host at :9142.
 // Alloy uses host networking, so localhost reaches it (same as the HA scrape).
 prometheus.scrape "zigbee2mqtt" {
-  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
-  targets = [
-    {
-      "__address__" = "localhost:9142",
-      "instance"    = constants.hostname,
-      "job"         = "integrations/zigbee2mqtt",
-    },
-  ]
-  scrape_interval = "60s"
-  metrics_path    = "/metrics"
-  scheme          = "http"
+	forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+	targets    = [
+		{
+			"__address__" = "localhost:9142",
+			"instance"    = constants.hostname,
+			"job"         = "integrations/zigbee2mqtt",
+		},
+	]
+	scrape_interval = "60s"
+	metrics_path    = "/metrics"
+	scheme          = "http"
 }
 
 // ── Gather Unpoller metrics ───────────────────────────────────────────────────
@@ -406,46 +425,46 @@ prometheus.scrape "zigbee2mqtt" {
 // The `Exporter down` alert (see observability.md) now catches that case.
 
 discovery.docker "metrics_containers" {
-  host             = "unix:///var/run/docker.sock"
-  refresh_interval = "30s"
+	host             = "unix:///var/run/docker.sock"
+	refresh_interval = "30s"
 }
 
 discovery.relabel "unpoller" {
-  targets = discovery.docker.metrics_containers.targets
+	targets = discovery.docker.metrics_containers.targets
 
-  rule {
-    source_labels = ["__meta_docker_container_name"]
-    regex         = "/.+_unpoller"
-    action        = "keep"
-  }
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/.+_unpoller"
+		action        = "keep"
+	}
 
-  rule {
-    source_labels = ["__meta_docker_network_name"]
-    regex         = "hassio"
-    action        = "keep"
-  }
+	rule {
+		source_labels = ["__meta_docker_network_name"]
+		regex         = "hassio"
+		action        = "keep"
+	}
 
-  rule {
-    source_labels = ["__meta_docker_network_ip"]
-    replacement   = "$1:9130"
-    target_label  = "__address__"
-  }
+	rule {
+		source_labels = ["__meta_docker_network_ip"]
+		replacement   = "$1:9130"
+		target_label  = "__address__"
+	}
 
-  rule {
-    target_label = "job"
-    replacement  = "integrations/unpoller"
-  }
+	rule {
+		target_label = "job"
+		replacement  = "integrations/unpoller"
+	}
 
-  rule {
-    target_label = "instance"
-    replacement  = constants.hostname
-  }
+	rule {
+		target_label = "instance"
+		replacement  = constants.hostname
+	}
 }
 
 prometheus.scrape "unpoller" {
-  forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
-  targets         = discovery.relabel.unpoller.output
-  scrape_interval = "60s"
+	forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
+	targets         = discovery.relabel.unpoller.output
+	scrape_interval = "60s"
 }
 
 // ── UniFi gateway syslog ──────────────────────────────────────────────────────
@@ -464,17 +483,17 @@ prometheus.scrape "unpoller" {
 // 192.168.0.12:514 (UDP).
 
 loki.source.syslog "unifi" {
-  listener {
-    address       = "0.0.0.0:514"
-    protocol      = "udp"
-    syslog_format = "raw"
-    labels = {
-      job          = "integrations/unifi",
-      instance     = "udm",
-      service_name = "unifi",
-    }
-  }
-  forward_to = [loki.process.unifi.receiver]
+	listener {
+		address       = "0.0.0.0:514"
+		protocol      = "udp"
+		syslog_format = "raw"
+		labels        = {
+			job          = "integrations/unifi",
+			instance     = "udm",
+			service_name = "unifi",
+		}
+	}
+	forward_to = [loki.process.unifi.receiver]
 }
 
 // The single UDP/514 stream multiplexes four unrelated kinds of line. We split
@@ -490,59 +509,63 @@ loki.source.syslog "unifi" {
 // are queried with |= / |~ — only bounded fields (rule/policy name, CEF header)
 // become labels.
 loki.process "unifi" {
-  forward_to = [loki.write.grafana_cloud.receiver]
+	forward_to = [loki.write.grafana_cloud.receiver]
 
-  // Default; the content matches below override it for the recognised kinds.
-  stage.static_labels {
-    values = { log_type = "system" }
-  }
+	// Default; the content matches below override it for the recognised kinds.
+	stage.static_labels {
+		values = {log_type = "system"}
+	}
 
-  // CEF activity events (Protect cameras, Network, Access). Pull the
-  // low-cardinality header fields for querying; the full raw line is kept as the
-  // body. Header layout:
-  // CEF:Version|Vendor|Product|Version|SignatureID|Name|Severity|Extension
-  stage.match {
-    selector = "{job=\"integrations/unifi\"} |= \"CEF:\""
+	// CEF activity events (Protect cameras, Network, Access). Pull the
+	// low-cardinality header fields for querying; the full raw line is kept as the
+	// body. Header layout:
+	// CEF:Version|Vendor|Product|Version|SignatureID|Name|Severity|Extension
+	stage.match {
+		selector = "{job=\"integrations/unifi\"} |= \"CEF:\""
 
-    stage.regex {
-      expression = "CEF:[^|]*\\|[^|]*\\|(?P<product>[^|]*)\\|[^|]*\\|[^|]*\\|(?P<name>[^|]*)\\|(?P<severity>[^|]*)\\|"
-    }
-    stage.labels {
-      values = {
-        product  = "product",
-        name     = "name",
-        severity = "severity",
-      }
-    }
-    stage.static_labels {
-      values = { log_type = "cef" }
-    }
-  }
+		stage.regex {
+			expression = "CEF:[^|]*\\|[^|]*\\|(?P<product>[^|]*)\\|[^|]*\\|[^|]*\\|(?P<name>[^|]*)\\|(?P<severity>[^|]*)\\|"
+		}
 
-  // Kernel firewall (iptables) per-flow logs from any policy with logging=true.
-  // Capture the policy name (DESCR) as a bounded "rule" label; IPs stay in body.
-  stage.match {
-    selector = "{job=\"integrations/unifi\"} |= \"[CUSTOM\""
+		stage.labels {
+			values = {
+				product  = "product",
+				name     = "name",
+				severity = "severity",
+			}
+		}
 
-    stage.regex {
-      expression = "\\[CUSTOM[0-9]*_[A-Z]+-[AD]-[0-9]+\\] DESCR=\"(?P<rule>[^\"]*)\""
-    }
-    stage.labels {
-      values = { rule = "rule" }
-    }
-    stage.static_labels {
-      values = { log_type = "firewall" }
-    }
-  }
+		stage.static_labels {
+			values = {log_type = "cef"}
+		}
+	}
 
-  // CoreDNS query logs (JSON; currently only type=dnsAdBlock entries).
-  stage.match {
-    selector = "{job=\"integrations/unifi\"} |= \"coredns[\""
+	// Kernel firewall (iptables) per-flow logs from any policy with logging=true.
+	// Capture the policy name (DESCR) as a bounded "rule" label; IPs stay in body.
+	stage.match {
+		selector = "{job=\"integrations/unifi\"} |= \"[CUSTOM\""
 
-    stage.static_labels {
-      values = { log_type = "dns" }
-    }
-  }
+		stage.regex {
+			expression = "\\[CUSTOM[0-9]*_[A-Z]+-[AD]-[0-9]+\\] DESCR=\"(?P<rule>[^\"]*)\""
+		}
+
+		stage.labels {
+			values = {rule = "rule"}
+		}
+
+		stage.static_labels {
+			values = {log_type = "firewall"}
+		}
+	}
+
+	// CoreDNS query logs (JSON; currently only type=dnsAdBlock entries).
+	stage.match {
+		selector = "{job=\"integrations/unifi\"} |= \"coredns[\""
+
+		stage.static_labels {
+			values = {log_type = "dns"}
+		}
+	}
 }
 
 // ── ESPHome device logs ──────────────────────────────────────────────────────
@@ -555,47 +578,49 @@ loki.process "unifi" {
 // ESPHome puts the device name in the syslog HOSTNAME and the logging component
 // (wifi, api, sensor, ...) in APP-NAME. Both are bounded, so they become labels.
 loki.source.syslog "esphome" {
-  listener {
-    address       = "0.0.0.0:5140"
-    protocol      = "udp"
-    syslog_format = "rfc5424"
-    labels = {
-      job          = "integrations/esphome",
-      service_name = "esphome",
-      source       = "syslog",
-    }
-  }
-  relabel_rules = loki.relabel.esphome.rules
-  forward_to    = [loki.process.esphome.receiver]
+	listener {
+		address       = "0.0.0.0:5140"
+		protocol      = "udp"
+		syslog_format = "rfc5424"
+		labels        = {
+			job          = "integrations/esphome",
+			service_name = "esphome",
+			source       = "syslog",
+		}
+	}
+	relabel_rules = loki.relabel.esphome.rules
+	forward_to    = [loki.process.esphome.receiver]
 }
 
 loki.relabel "esphome" {
-  forward_to = []
+	forward_to = []
 
-  rule {
-    source_labels = ["__syslog_message_hostname"]
-    target_label  = "instance"
-  }
-  rule {
-    source_labels = ["__syslog_message_app_name"]
-    target_label  = "component"
-  }
-  rule {
-    source_labels = ["__syslog_message_severity"]
-    target_label  = "level"
-  }
+	rule {
+		source_labels = ["__syslog_message_hostname"]
+		target_label  = "instance"
+	}
+
+	rule {
+		source_labels = ["__syslog_message_app_name"]
+		target_label  = "component"
+	}
+
+	rule {
+		source_labels = ["__syslog_message_severity"]
+		target_label  = "level"
+	}
 }
 
 // ESPHome wraps some values (the SSID and BSSID in the config dump) in ANSI
 // conceal codes for the serial console. Strip all ANSI sequences so the lines
 // read cleanly and line filters match.
 loki.process "esphome" {
-  forward_to = [loki.write.grafana_cloud.receiver]
+	forward_to = [loki.write.grafana_cloud.receiver]
 
-  stage.replace {
-    expression = "(\\x1b\\[[0-9;]*m)"
-    replace    = ""
-  }
+	stage.replace {
+		expression = "(\\x1b\\[[0-9;]*m)"
+		replace    = ""
+	}
 }
 
 // ── AdGuard Home query log ────────────────────────────────────────────────────
@@ -613,30 +638,31 @@ loki.process "esphome" {
 //   {service_name="adguard"} | json
 // e.g. per-client domains:  {service_name="adguard"} | json | IP="192.168.2.67"
 local.file_match "adguard" {
-  path_targets = [{
-    __path__     = "/adguard/querylog.json",
-    job          = "integrations/adguard",
-    instance     = constants.hostname,
-    service_name = "adguard",
-  }]
+	path_targets = [{
+		__path__     = "/adguard/querylog.json",
+		job          = "integrations/adguard",
+		instance     = constants.hostname,
+		service_name = "adguard",
+	}]
 }
 
 loki.source.file "adguard" {
-  targets    = local.file_match.adguard.targets
-  forward_to = [loki.process.adguard.receiver]
+	targets    = local.file_match.adguard.targets
+	forward_to = [loki.process.adguard.receiver]
 }
 
 loki.process "adguard" {
-  forward_to = [loki.write.grafana_cloud.receiver]
+	forward_to = [loki.write.grafana_cloud.receiver]
 
-  // Use AdGuard's own query timestamp (T, RFC3339Nano) as the Loki timestamp so a
-  // catch-up after Alloy downtime stamps entries with the real query time, not
-  // the read time. Only extracts T; the full JSON line is kept as the body.
-  stage.json {
-    expressions = { ts = "T" }
-  }
-  stage.timestamp {
-    source = "ts"
-    format = "RFC3339Nano"
-  }
+	// Use AdGuard's own query timestamp (T, RFC3339Nano) as the Loki timestamp so a
+	// catch-up after Alloy downtime stamps entries with the real query time, not
+	// the read time. Only extracts T; the full JSON line is kept as the body.
+	stage.json {
+		expressions = {ts = "T"}
+	}
+
+	stage.timestamp {
+		source = "ts"
+		format = "RFC3339Nano"
+	}
 }

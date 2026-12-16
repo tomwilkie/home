@@ -115,7 +115,7 @@ player groups can all hold a stale ID. The following groups are the common ones:
 Read a group's members from the `entity_id` attribute of `ha_get_state(GROUP_ENTITY_ID)`. To
 update a group, pass its `entry_id` as the `helper_id`:
 
-```
+```text
 ha_config_set_helper(helper_type="group", helper_id="ENTRY_ID", config={"entities": [...]})
 ```
 

@@ -1,0 +1,20 @@
+# yamllint settings for CI. The ESPHome configs use yamlfmt instead (see esphome.md).
+# The checks that matter here are the ones that catch broken YAML, such as syntax errors and
+# duplicate keys. The style rules that hass-cli's dashboard exports don't follow are off, so
+# that a pull, edit and push round trip stays a small diff.
+extends: relaxed
+ignore:
+  - esphome/
+  - observability/dashboards/unpoller/
+rules:
+  line-length: disable
+  hyphens: disable
+  indentation: disable
+  trailing-spaces:
+    ignore:
+      - dashboards/
+      - backups/
+  empty-lines:
+    ignore:
+      - dashboards/
+      - backups/

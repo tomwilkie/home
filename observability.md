@@ -121,7 +121,7 @@ gcx logs query '{job="integrations/docker", service_name="homeassistant"}' \
 The UDM's remote logging sends Common Event Format (CEF) over UDP, with no `<PRI>` prefix and
 with the site name in the hostname position:
 
-```
+```text
 Jun 17 12:42:00 <site name> CEF:0|Ubiquiti|UniFi Protect|7.1.83|2159|motion|3|UNIFIcategory=detection ... msg="..."
 ```
 
@@ -161,9 +161,9 @@ line.
 **Firewall lines** (`log_type=firewall`) come from any policy with `logging: true`, and the
 policy name is the `rule` label:
 
-```
+```text
 Jun 19 10:14:06 <host> [CUSTOM1_WAN-A-10003] DESCR="Log IOT to Internet (ALLOW)"
-IN=br2 OUT=eth8 SRC=192.168.2.67 DST=34.159.33.52 PROTO=TCP SPT=... DPT=443 ...
+IN=br2 OUT=eth8 SRC=192.168.2.67 DST=203.0.113.52 PROTO=TCP SPT=... DPT=443 ...
 ```
 
 To narrow to one device, add a line filter:
@@ -221,7 +221,7 @@ and `loki.process "docker"` matches that shape:
 
 To read one device's API connection log, query:
 
-```
+```text
 {job="integrations/esphome", instance="clock", component=~"api.*"}
 ```
 
@@ -247,12 +247,12 @@ AdGuard has no log export, so Alloy reads the file:
 A line has the following shape, and the domain (`QH`) and client (`IP`) are parsed at query
 time:
 
-```
+```text
 {"T":"…","QH":"connect.prusa3d.com","QT":"AAAA","IP":"192.168.2.67",
  "Upstream":"https://dns.google:443/dns-query","Result":{},"Cached":true,…}
 ```
 
-```
+```text
 {job="integrations/adguard"} | json | IP="192.168.2.67"
 ```
 
