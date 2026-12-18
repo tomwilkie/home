@@ -51,7 +51,7 @@ jobs:
       - name: Check formatting (fix locally with `alloy fmt -w`)
         env:
           # renovate: datasource=docker depName=grafana/alloy
-          ALLOY_VERSION: v1.22.1
+          ALLOY_VERSION: v1.23.0
         run: |
           for f in observability/alloy/config.alloy observability/nas/config.alloy; do
             docker run --rm -v "$PWD:/w" -w /w "grafana/alloy:${ALLOY_VERSION}" fmt "$f" | diff -u "$f" -
