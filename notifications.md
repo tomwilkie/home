@@ -1,7 +1,8 @@
 # Notifications
 
 This document covers the announce scripts, how they choose speakers, and the automations that
-notify for the front door, the washing machine, the tumble dryer and the vacuums.
+notify for the front door, the washing machine, the tumble dryer, the vacuums and the house
+alarm, and the scheduled disarm of the house alarm for the cleaner.
 
 ## Announce scripts
 
@@ -334,3 +335,39 @@ nothing is cleaned. This automation and the bin-full styling in
 
 `vacuum.kitchen_vacuum` is a Eufy S1 Pro with no `bin_full` attribute, so the automation and the
 dashboard styling leave it out.
+
+## House alarm
+
+These automations act on the House Alarm,
+`alarm_control_panel.basement_alarm_panel_house_alarm`. Its zones, exit and entry delays and
+siren are set in the panel's ESPHome config, as described in
+[_Config rules_](esphome.md#config-rules).
+
+### `automation.notify_on_house_alarm`
+
+Every House Alarm notification comes from this one automation, so that what each state change
+sends is in one place. Add any new alarm notification to it as another named trigger, not as a
+separate automation. The triggers are the following:
+
+| Trigger ID | Alarm state | Notification |
+|---|---|---|
+| `armed` | Any `armed_*` state | Normal push: "The house alarm is armed." |
+| `disarmed` | `disarmed` | Normal push: "The house alarm is disarmed." |
+| `pending` | `pending`, after a zone trips | Critical alert naming the tripped zones, with 30 seconds left to disarm |
+| `triggered` | `triggered`, when the siren sounds | Critical alert naming the tripped zones |
+
+- **Every notification goes to Tom's and Rachana's iPhones at the same time,** through `notify.mobile_app_catch23` and `notify.mobile_app_rachanas_iphone` in a `parallel` block, each with `continue_on_error`, so that a phone that can't be reached doesn't hold up the other.
+- **Every trigger has `not_from: [unavailable, unknown]`.** The panel goes `unavailable` for about a second at each Home Assistant restart and comes back in the state it had, so without the guard both phones would get an "armed" or "disarmed" push every night.
+- **The critical alerts set `push.interruption-level: critical` and a `sound` with `critical: 1` and `volume: 1.0`.** iOS plays them through Focus and silent mode, at full volume. Each phone must allow it under **Settings** → **Notifications** → **Home Assistant** → **Critical Alerts**. To check a phone, send it a critical push with the same `data`.
+- **The `zones` variable lists the panel's zone sensors,** and the alerts name the ones that are `on`. When a zone is added to the panel, add its binary sensor to the list as well.
+- **The vacuums don't trip the motion sensors,** so the morning vacuum runs need no exception while the alarm is armed. The test runs are in [_2026-12-20: House alarm notifications and the vacuum test_](history.md#2026-12-20-house-alarm-notifications-and-the-vacuum-test).
+
+### `automation.disarm_house_alarm_for_the_cleaner`
+
+On the cleaner's day, the automation disarms the House Alarm before the cleaner arrives, unless
+it is already disarmed.
+
+- **The day and time are in the automation's trigger, and only there.** This repo is public, and with the rules that follow they would tell a reader when the house is empty and disarmed.
+- **The alarm code is in the automation's action, in Home Assistant only.** The panel requires a code to disarm. Don't copy the code into this repo, and when the codes in the panel's `secrets.yaml` change, update the automation too.
+- **The automation sends no notification of its own.** The `disarmed` push from `automation.notify_on_house_alarm` confirms it, so no push shortly after the scheduled time means the alarm is still armed.
+- **Nothing re-arms the alarm after the cleaner leaves.** Arm it from the Home Assistant app or the Alarm tile on the Home dashboard.
