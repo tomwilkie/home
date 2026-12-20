@@ -145,3 +145,7 @@ Don't commit any of the following:
 - Keys or tokens inside a URL, even one with a private IP address. A UniFi Protect RTSP stream URL (`rtsp://192.168.0.1:7447/<key>`) ends in a key that gives anyone the camera's stream. Before you commit a dashboard backup or other exported config, check every URL in it, and write `<key>` in place of the key.
 - Full surnames of non-household third parties
 - Vehicle registration numbers, in any form: in entity IDs (the DVLA integration's `sensor.garage_<reg>_*`), config entry titles, dashboards, prose and commit messages. Write `<reg>` instead.
+- Anything that tells a reader when the house is empty or unprotected. A finding can pass every other item and still say this when it is read together with the rest of the repo:
+  - When the house was or will be empty, and when household members, guests or the cleaner arrive, leave or are away. This includes travel, and the dates and times in a test or incident that say the house was empty.
+  - The day or time of anything that disarms the alarm, unlocks or opens the house, or turns off a camera or notification, such as the disarm for the cleaner. Keep the schedule in the automation, and write "on the cleaner's day" or "at a scheduled time" in the repo.
+  - In `history.md`, record what a test found, such as "no zone triggered in three vacuum runs", without who was out or when.
