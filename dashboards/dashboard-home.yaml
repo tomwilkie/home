@@ -56,6 +56,22 @@ views:
                       rows: 1
                   features_position: bottom
                   primary: Rachana
+               -  type: custom:mushroom-template-card
+                  entity: alarm_control_panel.basement_alarm_panel_house_alarm
+                  primary: Alarm
+                  secondary: "{{ state_translated(entity) }}"
+                  icon: "{% set s = states(entity) %}{% if s.startswith('armed') %}mdi:shield-lock{%
+                      elif s in ('arming', 'pending') %}mdi:shield-alert{% elif s == 'triggered'
+                      %}mdi:bell-ring{% else %}mdi:shield-off-outline{% endif %}"
+                  icon_color: "{% set s = states(entity) %}{% if s.startswith('armed') %}green{%
+                      elif s in ('arming', 'pending') %}orange{% elif s == 'triggered' %}red{%
+                      else %}grey{% endif %}"
+                  grid_options:
+                      columns: 5
+                      rows: 1
+                  features_position: bottom
+                  tap_action:
+                      action: more-info
             column_span: 3
          -  type: grid
             cards:

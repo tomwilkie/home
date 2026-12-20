@@ -51,8 +51,13 @@ The primary dashboard for mobile and desktop has the following views:
 The view is `type: sections` with `max_columns: 3`.
 
 The header section spans the full width. It holds a `custom:mushroom-select-card` bound to
-`input_select.tom_room_selector`, which lets Tom pick a room or switch to Auto or All, and tiles
-for Tom, Rachana and `binary_sensor.house_occupancy`.
+`input_select.tom_room_selector`, which lets Tom pick a room or switch to Auto or All, tiles
+for Tom and Rachana, a `binary_sensor.house_occupancy` badge, and an Alarm tile for
+`alarm_control_panel.basement_alarm_panel_house_alarm`. The Alarm tile's icon and colour follow
+the alarm's state: grey when disarmed, orange while arming or in the entry delay, green when armed
+and red when the siren sounds. Tap it to arm or disarm. The section spans three columns, so its
+grid is 36 columns wide on a desktop and narrows on a phone, where the Alarm tile drops to a
+second row.
 
 Each room section is visible when any of the following holds:
 
