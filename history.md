@@ -526,8 +526,8 @@ trigger to both notification automations. The design is in
 Before the House Alarm was first relied on, we checked that it would not go off on its own and
 set up its notifications. The design is in [_House alarm_](notifications.md#house-alarm).
 
-- **No false triggers.** Over two days and nights, no zone triggered unexpectedly. Every sensor and the panel went `unavailable` for about a second at each nightly restart, which is Home Assistant restarting rather than the panel.
-- **Vacuums.** In three morning runs of the Living Room Roomba and the Kitchen Eufy, no zone triggered.
+- **No false triggers.** No zone triggered unexpectedly. Every sensor and the panel went `unavailable` for about a second at each nightly restart, which is Home Assistant restarting rather than the panel.
+- **Vacuums.** In three runs of the Living Room Roomba and the Kitchen Eufy, no zone triggered.
 - **Critical alerts.** A test critical push reached Tom's and Rachana's iPhones through Focus.
 - **Arm and disarm.** The panel armed after its 30-second exit delay, `automation.notify_on_house_alarm` ran, and the code that the scheduled disarm uses disarmed it.
 

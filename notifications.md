@@ -360,7 +360,7 @@ separate automation. The triggers are the following:
 - **Every trigger has `not_from: [unavailable, unknown]`.** The panel goes `unavailable` for about a second at each Home Assistant restart and comes back in the state it had, so without the guard both phones would get an "armed" or "disarmed" push every night.
 - **The critical alerts set `push.interruption-level: critical` and a `sound` with `critical: 1` and `volume: 1.0`.** iOS plays them through Focus and silent mode, at full volume. Each phone must allow it under **Settings** → **Notifications** → **Home Assistant** → **Critical Alerts**. To check a phone, send it a critical push with the same `data`.
 - **The `zones` variable lists the panel's zone sensors,** and the alerts name the ones that are `on`. When a zone is added to the panel, add its binary sensor to the list as well.
-- **The vacuums don't trip the motion sensors,** so the morning vacuum runs need no exception while the alarm is armed. The test runs are in [_2026-12-20: House alarm notifications and the vacuum test_](history.md#2026-12-20-house-alarm-notifications-and-the-vacuum-test).
+- **The vacuums don't trip the motion sensors,** so scheduled vacuum runs need no exception while the alarm is armed. The test runs are in [_2026-12-20: House alarm notifications and the vacuum test_](history.md#2026-12-20-house-alarm-notifications-and-the-vacuum-test).
 
 ### `automation.disarm_house_alarm_for_the_cleaner`
 
