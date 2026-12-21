@@ -443,6 +443,7 @@ area, next to that area's alert rules, and the file records the folder.
 | `synology-nas-overview.json` | `ZDXCZYrMk` | Synology | [Grafana.com dashboard 14364](https://grafana.com/grafana/dashboards/14364): one row of status per NAS |
 | `central-heating.json` | `eeasfye26sge8c` | Home Assistant | Two tabs. **Heating**: house thermostat, hot water and boiler status, with boiler runtime and radiator, boiler and outside temperatures. **Rooms**: one row per area, each with a time series of that area's temperature entities |
 | `cars.json` | `cars` | Home Assistant | A table with one row per car: registration styled as a number plate, tax due date and MOT expiry date, from the days-until sensors in Prometheus. See [_Cars dashboard_](#cars-dashboard) |
+| `presence.json` | `presence` | Home Assistant | State timelines of who is home and what is occupied: **House State** (`input_select.house_state`), **House** (House Occupancy and its raw group), **People** (Tom's and Rachana's person entities and phone trackers), **Areas** (each area's occupancy group), then a collapsed row per area with the presence entities Home Assistant assigns to it, and a **No area** row for the rest. See [_Presence dashboard_](#presence-dashboard) |
 
 Select a single entity's series with `entity`, and aggregate `friendly_name` away with
 `max by (__name__, entity)`. The exporter puts `friendly_name` in the labels, so a rename starts
@@ -549,11 +550,31 @@ Assistant's API: it needs a long-lived token held outside the house and an excep
 The move from an Infinity datasource is recorded in
 [_2026-12-07: Cars dashboard stopped pulling from Home Assistant_](history.md#2026-12-07-cars-dashboard-stopped-pulling-from-home-assistant).
 
+### Presence dashboard
+
+`presence` reads the `homeassistant_binary_sensor_state`, `homeassistant_person_state` and
+`homeassistant_device_tracker_state` series, where `1` is occupied or home, and the
+`homeassistant_input_select_state` series. Each panel matches
+entities by regular expression at render time, so a new area or sensor appears without an edit.
+
+- **Each state timeline needs a threshold step at `1`.** With **Merge equal consecutive values** on, the panel merges and colours by threshold bucket, not by value mapping, so with only the base step every row draws as one grey block. The value mappings supply only the text.
+- **House State needs the [`ha-prometheus`](https://github.com/tomwilkie/ha-prometheus) custom integration,** installed from HACS in place of the built-in Prometheus integration. The built-in one exports no `input_select` states. The fork exports one series per option, labelled `state`, with `1` for the selected option. The panel keeps the series equal to `1`, then the **Series to rows** and **Organize fields** transformations turn them into one text field, so the panel draws one row coloured by option. History starts on 21 December 2026, when the fork was installed.
+- **Each query takes `max_over_time` over `$__interval`,** so a motion pulse shorter than the step still shows.
+- **The rows are named from the `entity` label,** with the domain stripped, and `friendly_name` is aggregated away, so a rename doesn't split a row.
+- **The person entities match `person\..*`,** which keeps their IDs, and the surnames in them, out of the committed JSON.
+- **Areas come from Home Assistant's registries, not entity IDs.** The exporter's `homeassistant_entity_info` series carries each entity's `area`, and `homeassistant_area_info` maps the area to its `area_name`. An entity goes into the area Home Assistant assigns it to, whatever its ID.
+- **The `area` variable lists the areas with a presence entity in the time range,** through `query_result`, with the area ID as its value and the area name as its text. A collapsed row with `repeat: area` is cloned once per area and titled `${area:text}`.
+- **An area row holds the area's occupancy groups, motion sensors, presence sensors and TV playing helpers.** It leaves out the Everything Presence zone entities, which the overall occupancy covers, and the house groups. A row is named from the entity ID, with the domain and any area prefix stripped.
+- **No area holds the presence entities with no area.** Assign one in Home Assistant to move an entity into its area's row.
+- **The Areas panel picks the `binary_sensor.<area>_occupancy` groups** by ID, leaving out the sensor-level `everything_presence` and `bed_sensor` occupancy entities, and names each by its registry area. A group with no area keeps its row, named from its entity ID.
+- **Each join looks back an hour with `last_over_time`.** The info series drop out for a step now and then, and at that step an instant `unless` let every entity through to No area.
+
 ### How the Rooms tab derives the area
 
-The Home Assistant Prometheus exporter emits no `area` label, so the **Rooms** tab of
-`central-heating` groups by the area-first `entity` ID prefix from
-[naming-conventions.md](naming-conventions.md).
+The **Rooms** tab of `central-heating` groups by the area-first `entity` ID prefix from
+[naming-conventions.md](naming-conventions.md). It predates the use of the exporter's
+`homeassistant_entity_info` area label, which the [_Presence dashboard_](#presence-dashboard)
+joins on instead.
 
 - **A custom `area` variable lists `Display : <slug-regex>` pairs.** One repeating row (`repeat: {mode: "variable", value: "area"}`) clones panel 12 per area. To add a room, add one entry to the variable.
 - **The `area` and `prometheus_datasource` variables belong to the Rooms tab**, in the tab's `spec.variables` rather than the dashboard's, so the Heating tab shows no variable bar.
