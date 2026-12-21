@@ -453,6 +453,19 @@ backup upload delayed Alloy's pushes, resolved every instance. The exact cause w
 the timing and was not confirmed. The rule now takes the lowest value over three hours and
 repeats daily, as described in [_Vehicle tax or MOT due_](observability.md#vehicle-tax-or-mot-due).
 
+### 2026-12-21: Prometheus integration replaced by ha-prometheus
+
+The built-in Prometheus integration exports no `input_select` states, so the House State panel of
+the Presence dashboard had nothing to read. [`ha-prometheus`](https://github.com/tomwilkie/ha-prometheus),
+a fork of the built-in integration at 2026.12.2 that adds `homeassistant_input_select_state` and
+`homeassistant_select_state`, was installed from HACS at version `main` and replaced it at the
+02:36 UTC restart. The `prometheus:` entry in `configuration.yaml` was unchanged. Every existing
+metric name and label is the same, because the fork is core's code plus two handlers, so the other
+dashboards and alerts were unaffected. The new series start at that restart.
+
+To roll back, remove **Prometheus** from HACS and restart Home Assistant, which loads the built-in
+integration again. The House State panel then goes empty, and nothing else changes.
+
 ## Notifications
 
 ### 2026-08-17 and 2026-08-22: appliance helpers reset by `initial`
