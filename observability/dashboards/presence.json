@@ -1,0 +1,687 @@
+{
+  "dashboard": {
+    "uid": "presence",
+    "title": "Presence",
+    "tags": [
+      "homeassistant"
+    ],
+    "editable": true,
+    "graphTooltip": 1,
+    "fiscalYearStartMonth": 0,
+    "links": [],
+    "preload": false,
+    "annotations": {
+      "list": []
+    },
+    "templating": {
+      "list": [
+        {
+          "type": "query",
+          "name": "area",
+          "label": "Area",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "definition": "query_result(homeassistant_area_info * on(area) group_left() count by (area) (homeassistant_entity_info and on(entity) max_over_time(homeassistant_binary_sensor_state{entity=~\"binary_sensor\\\\.(.*_occupancy|.*_motion(_detection)?|.*_tv_playing)\", entity!~\"binary_sensor\\\\.(house_occupancy.*|.*_zone_[0-9]+_occupancy)\"}[$__range])))",
+          "query": {
+            "qryType": 3,
+            "query": "query_result(homeassistant_area_info * on(area) group_left() count by (area) (homeassistant_entity_info and on(entity) max_over_time(homeassistant_binary_sensor_state{entity=~\"binary_sensor\\\\.(.*_occupancy|.*_motion(_detection)?|.*_tv_playing)\", entity!~\"binary_sensor\\\\.(house_occupancy.*|.*_zone_[0-9]+_occupancy)\"}[$__range])))",
+            "refId": "PrometheusVariableQueryEditor-VariableQuery"
+          },
+          "regex": "/\\barea=\"(?<value>[^\"]+)\".*\\barea_name=\"(?<text>[^\"]+)\"/",
+          "multi": true,
+          "includeAll": true,
+          "current": {
+            "text": [
+              "All"
+            ],
+            "value": [
+              "$__all"
+            ]
+          },
+          "refresh": 2,
+          "sort": 5,
+          "options": [],
+          "hide": 0
+        }
+      ]
+    },
+    "time": {
+      "from": "now-24h",
+      "to": "now"
+    },
+    "timepicker": {},
+    "timezone": "browser",
+    "refresh": "1m",
+    "schemaVersion": 41,
+    "panels": [
+      {
+        "id": 5,
+        "type": "state-timeline",
+        "title": "House State",
+        "description": "input_select.house_state, which automation.update_house_state sets. Away means no occupancy for 24 hours.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "gridPos": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 3
+        },
+        "interval": "1m",
+        "maxDataPoints": 2000,
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "fixed",
+              "fixedColor": "text"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "rgba(128, 128, 128, 0.25)",
+                  "value": null
+                },
+                {
+                  "color": "green",
+                  "value": 1
+                }
+              ]
+            },
+            "mappings": [
+              {
+                "type": "value",
+                "options": {
+                  "Away": {
+                    "color": "rgba(128, 128, 128, 0.25)",
+                    "index": 0
+                  },
+                  "Night": {
+                    "color": "dark-blue",
+                    "index": 1
+                  },
+                  "Day": {
+                    "color": "green",
+                    "index": 2
+                  },
+                  "Guest": {
+                    "color": "purple",
+                    "index": 3
+                  }
+                }
+              }
+            ],
+            "custom": {
+              "fillOpacity": 80,
+              "lineWidth": 0,
+              "spanNulls": false,
+              "insertNulls": false
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "mergeValues": true,
+          "showValue": "auto",
+          "alignValue": "left",
+          "rowHeight": 0.85,
+          "legend": {
+            "showLegend": false,
+            "displayMode": "list",
+            "placement": "bottom"
+          },
+          "tooltip": {
+            "mode": "single",
+            "sort": "none"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "homeassistant_input_select_state{entity=\"input_select.house_state\"} == 1",
+            "legendFormat": "{{state}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            },
+            "range": true,
+            "instant": false,
+            "editorMode": "code"
+          }
+        ],
+        "transformations": [
+          {
+            "id": "seriesToRows",
+            "options": {}
+          },
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {
+                "Value": true
+              },
+              "renameByName": {
+                "Metric": "house_state"
+              }
+            }
+          },
+          {
+            "id": "sortBy",
+            "options": {
+              "sort": [
+                {
+                  "field": "Time",
+                  "desc": false
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "type": "state-timeline",
+        "title": "House",
+        "description": "House Occupancy (the debounced house-wide sensor) and House Occupancy (Raw), the group of every area's occupancy group.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "gridPos": {
+          "x": 0,
+          "y": 3,
+          "w": 24,
+          "h": 4
+        },
+        "interval": "1m",
+        "maxDataPoints": 2000,
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "rgba(128, 128, 128, 0.25)",
+                  "value": null
+                },
+                {
+                  "color": "green",
+                  "value": 1
+                }
+              ]
+            },
+            "mappings": [
+              {
+                "type": "value",
+                "options": {
+                  "1": {
+                    "text": "Occupied",
+                    "color": "green",
+                    "index": 0
+                  },
+                  "0": {
+                    "text": "Clear",
+                    "color": "rgba(128, 128, 128, 0.25)",
+                    "index": 1
+                  }
+                }
+              }
+            ],
+            "custom": {
+              "fillOpacity": 80,
+              "lineWidth": 0,
+              "spanNulls": false,
+              "insertNulls": false
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "mergeValues": true,
+          "showValue": "never",
+          "alignValue": "left",
+          "rowHeight": 0.85,
+          "legend": {
+            "showLegend": false,
+            "displayMode": "list",
+            "placement": "bottom"
+          },
+          "tooltip": {
+            "mode": "single",
+            "sort": "none"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "label_replace(max by (entity) (max_over_time(homeassistant_binary_sensor_state{entity=~\"binary_sensor\\\\.house_occupancy(_raw)?\"}[$__interval])), \"name\", \"$1\", \"entity\", \"[a-z_]+\\\\.(.*)\")",
+            "legendFormat": "{{name}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            },
+            "range": true,
+            "instant": false,
+            "editorMode": "code"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "type": "state-timeline",
+        "title": "People",
+        "description": "Whether Tom and Rachana are home: their person entities and the phone trackers behind them.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "gridPos": {
+          "x": 0,
+          "y": 7,
+          "w": 24,
+          "h": 7
+        },
+        "interval": "1m",
+        "maxDataPoints": 2000,
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "rgba(128, 128, 128, 0.25)",
+                  "value": null
+                },
+                {
+                  "color": "green",
+                  "value": 1
+                }
+              ]
+            },
+            "mappings": [
+              {
+                "type": "value",
+                "options": {
+                  "1": {
+                    "text": "Home",
+                    "color": "green",
+                    "index": 0
+                  },
+                  "0": {
+                    "text": "Away",
+                    "color": "rgba(128, 128, 128, 0.25)",
+                    "index": 1
+                  }
+                }
+              }
+            ],
+            "custom": {
+              "fillOpacity": 80,
+              "lineWidth": 0,
+              "spanNulls": false,
+              "insertNulls": false
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "mergeValues": true,
+          "showValue": "never",
+          "alignValue": "left",
+          "rowHeight": 0.85,
+          "legend": {
+            "showLegend": false,
+            "displayMode": "list",
+            "placement": "bottom"
+          },
+          "tooltip": {
+            "mode": "single",
+            "sort": "none"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "label_replace(max by (entity) (max_over_time(homeassistant_person_state{entity=~\"person\\\\..*\"}[$__interval])), \"name\", \"$1\", \"entity\", \"[a-z_]+\\\\.(.*)\")",
+            "legendFormat": "{{name}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            },
+            "range": true,
+            "instant": false,
+            "editorMode": "code"
+          },
+          {
+            "refId": "B",
+            "expr": "label_replace(max by (entity) (max_over_time(homeassistant_device_tracker_state{entity=~\"device_tracker\\\\.(toms|rachanas)_iphone.*\"}[$__interval])), \"name\", \"$1\", \"entity\", \"[a-z_]+\\\\.(.*)\")",
+            "legendFormat": "{{name}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            },
+            "range": true,
+            "instant": false,
+            "editorMode": "code"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "type": "state-timeline",
+        "title": "Areas",
+        "description": "Each area's occupancy group, binary_sensor.<area>_occupancy, which drives its lights, named by the area Home Assistant assigns it to.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "gridPos": {
+          "x": 0,
+          "y": 14,
+          "w": 24,
+          "h": 9
+        },
+        "interval": "1m",
+        "maxDataPoints": 2000,
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {
+                  "color": "rgba(128, 128, 128, 0.25)",
+                  "value": null
+                },
+                {
+                  "color": "green",
+                  "value": 1
+                }
+              ]
+            },
+            "mappings": [
+              {
+                "type": "value",
+                "options": {
+                  "1": {
+                    "text": "Occupied",
+                    "color": "green",
+                    "index": 0
+                  },
+                  "0": {
+                    "text": "Clear",
+                    "color": "rgba(128, 128, 128, 0.25)",
+                    "index": 1
+                  }
+                }
+              }
+            ],
+            "custom": {
+              "fillOpacity": 80,
+              "lineWidth": 0,
+              "spanNulls": false,
+              "insertNulls": false
+            }
+          },
+          "overrides": []
+        },
+        "options": {
+          "mergeValues": true,
+          "showValue": "never",
+          "alignValue": "left",
+          "rowHeight": 0.85,
+          "legend": {
+            "showLegend": false,
+            "displayMode": "list",
+            "placement": "bottom"
+          },
+          "tooltip": {
+            "mode": "single",
+            "sort": "none"
+          }
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "(max by (entity) (max_over_time(homeassistant_binary_sensor_state{entity=~\"binary_sensor\\\\.[a-z_]+_occupancy\", entity!~\"binary_sensor\\\\..*(everything_presence|bed_sensor|house_occupancy).*\"}[$__interval])) * on(entity) group_left(area_name) (max by (entity, area) (last_over_time(homeassistant_entity_info[1h])) * on(area) group_left(area_name) max by (area, area_name) (last_over_time(homeassistant_area_info[1h])))) or label_replace(max by (entity) (max_over_time(homeassistant_binary_sensor_state{entity=~\"binary_sensor\\\\.[a-z_]+_occupancy\", entity!~\"binary_sensor\\\\..*(everything_presence|bed_sensor|house_occupancy).*\"}[$__interval])) unless on(entity) last_over_time(homeassistant_entity_info[1h]), \"area_name\", \"$1\", \"entity\", \"binary_sensor\\\\.(.*)_occupancy\")",
+            "legendFormat": "{{area_name}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            },
+            "range": true,
+            "instant": false,
+            "editorMode": "code"
+          }
+        ]
+      },
+      {
+        "id": 100,
+        "type": "row",
+        "title": "${area:text}",
+        "collapsed": true,
+        "gridPos": {
+          "x": 0,
+          "y": 23,
+          "w": 24,
+          "h": 1
+        },
+        "panels": [
+          {
+            "id": 6,
+            "type": "state-timeline",
+            "title": "${area:text}",
+            "description": "Every occupancy group, motion sensor, presence sensor and TV playing helper that Home Assistant assigns to the area.",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            },
+            "gridPos": {
+              "x": 0,
+              "y": 24,
+              "w": 24,
+              "h": 7
+            },
+            "interval": "1m",
+            "maxDataPoints": 2000,
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "rgba(128, 128, 128, 0.25)",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 1
+                    }
+                  ]
+                },
+                "mappings": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Detected",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "Clear",
+                        "color": "rgba(128, 128, 128, 0.25)",
+                        "index": 1
+                      }
+                    }
+                  }
+                ],
+                "custom": {
+                  "fillOpacity": 80,
+                  "lineWidth": 0,
+                  "spanNulls": false,
+                  "insertNulls": false
+                }
+              },
+              "overrides": []
+            },
+            "options": {
+              "mergeValues": true,
+              "showValue": "never",
+              "alignValue": "left",
+              "rowHeight": 0.85,
+              "legend": {
+                "showLegend": false,
+                "displayMode": "list",
+                "placement": "bottom"
+              },
+              "tooltip": {
+                "mode": "single",
+                "sort": "none"
+              }
+            },
+            "targets": [
+              {
+                "refId": "A",
+                "expr": "label_replace(max by (entity) (max_over_time(homeassistant_binary_sensor_state{entity=~\"binary_sensor\\\\.(.*_occupancy|.*_motion(_detection)?|.*_tv_playing)\", entity!~\"binary_sensor\\\\.(house_occupancy.*|.*_zone_[0-9]+_occupancy)\"}[$__interval])) and on(entity) last_over_time(homeassistant_entity_info{area=\"${area}\"}[1h]), \"name\", \"$1\", \"entity\", \"binary_sensor\\\\.(?:${area}_)?(.*)\")",
+                "legendFormat": "{{name}}",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "grafanacloud-prom"
+                },
+                "range": true,
+                "instant": false,
+                "editorMode": "code"
+              }
+            ]
+          }
+        ],
+        "repeat": "area"
+      },
+      {
+        "id": 101,
+        "type": "row",
+        "title": "No area",
+        "collapsed": true,
+        "gridPos": {
+          "x": 0,
+          "y": 24,
+          "w": 24,
+          "h": 1
+        },
+        "panels": [
+          {
+            "id": 7,
+            "type": "state-timeline",
+            "title": "No area",
+            "description": "Presence entities with no area in Home Assistant. Assign them one to move them into their area's row.",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            },
+            "gridPos": {
+              "x": 0,
+              "y": 25,
+              "w": 24,
+              "h": 4
+            },
+            "interval": "1m",
+            "maxDataPoints": 2000,
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "rgba(128, 128, 128, 0.25)",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 1
+                    }
+                  ]
+                },
+                "mappings": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Detected",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "Clear",
+                        "color": "rgba(128, 128, 128, 0.25)",
+                        "index": 1
+                      }
+                    }
+                  }
+                ],
+                "custom": {
+                  "fillOpacity": 80,
+                  "lineWidth": 0,
+                  "spanNulls": false,
+                  "insertNulls": false
+                }
+              },
+              "overrides": []
+            },
+            "options": {
+              "mergeValues": true,
+              "showValue": "never",
+              "alignValue": "left",
+              "rowHeight": 0.85,
+              "legend": {
+                "showLegend": false,
+                "displayMode": "list",
+                "placement": "bottom"
+              },
+              "tooltip": {
+                "mode": "single",
+                "sort": "none"
+              }
+            },
+            "targets": [
+              {
+                "refId": "A",
+                "expr": "label_replace(max by (entity) (max_over_time(homeassistant_binary_sensor_state{entity=~\"binary_sensor\\\\.(.*_occupancy|.*_motion(_detection)?|.*_tv_playing)\", entity!~\"binary_sensor\\\\.(house_occupancy.*|.*_zone_[0-9]+_occupancy)\"}[$__interval])) unless on(entity) last_over_time(homeassistant_entity_info[1h]), \"name\", \"$1\", \"entity\", \"[a-z_]+\\\\.(.*)\")",
+                "legendFormat": "{{name}}",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "grafanacloud-prom"
+                },
+                "range": true,
+                "instant": false,
+                "editorMode": "code"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "folderUid": "home-assistant",
+    "folderTitle": "Home Assistant"
+  }
+}
