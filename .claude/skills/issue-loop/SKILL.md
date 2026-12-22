@@ -233,10 +233,11 @@ because the merge is Tom's approval to make the change.
 
 Make only the changes that the merged pull request's _Live changes after merge_ section lists.
 
-- Before the first change, compare the section with the live changes in the approved plan. Each one
-  must be in the plan with the same new value, or be something that Tom asked for in a review or
-  comment on the pull request. If any is neither, make none of them, comment with the difference,
-  and label the issue `claude:blocked`.
+- Before the first change, compare the section with the live changes in the approved plan, even
+  when the section says there are none. The two must list the same changes with the same new
+  values, apart from any difference that Tom asked for in a review or comment on the pull request.
+  If they differ in any other way, make none of the changes, comment with the difference, and label
+  the issue `claude:blocked`.
 - Before each change, read the setting. If its value is not the "current value" in the pull
   request, someone changed it since the plan. Stop, and label the issue `claude:blocked`.
 - Follow the write rules in `access-home-assistant.md`, such as the acknowledgement key that the
