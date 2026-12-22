@@ -2,7 +2,7 @@
 
 This document covers the announce scripts, how they choose speakers, and the automations that
 notify for the front door, the washing machine, the tumble dryer, the vacuums and the house
-alarm, and the scheduled disarm of the house alarm for the cleaner.
+alarm, and the automation that prepares the house for the cleaner.
 
 ## Announce scripts
 
@@ -363,12 +363,20 @@ separate automation. The triggers are the following:
 - **The `zones` variable lists the panel's zone sensors,** and the alerts name the ones that are `on`. When a zone is added to the panel, add its binary sensor to the list as well.
 - **The vacuums don't trip the motion sensors,** so scheduled vacuum runs need no exception while the alarm is armed. The test runs are in [_2026-12-20: House alarm notifications and the vacuum test_](history.md#2026-12-20-house-alarm-notifications-and-the-vacuum-test).
 
-### `automation.disarm_house_alarm_for_the_cleaner`
+### `automation.prepare_house_for_the_cleaner`
 
-On the cleaner's day, the automation disarms the House Alarm before the cleaner arrives, unless
-it is already disarmed.
+On the cleaner's day, while `input_boolean.cleaner_coming` is on, the automation gets the house
+ready in two steps, each with its own trigger:
 
-- **The day and time are in the automation's trigger, and only there.** This repo is public, and with the rules that follow they would tell a reader when the house is empty and disarmed.
+| Trigger ID | When | Action |
+|---|---|---|
+| `warm_up` | Before the disarm, only if `input_select.house_state` is Away | Sets `climate.house_thermostat` to `input_number.house_comfort_temperature` and boosts the hot water for 60 minutes |
+| `disarm` | Before the cleaner arrives, unless the alarm is already disarmed | Disarms the House Alarm |
+
+- **Turn `input_boolean.cleaner_coming` off when the cleaner isn't coming.** The toggle is on the Settings view of the Settings dashboard, and it skips both steps. It stays as you set it, so turn it back on for the next visit.
+- **The day and times are in the automation's triggers, and only there.** This repo is public, and with the rules that follow they would tell a reader when the house is empty and disarmed.
+- **The warm-up sets the thermostat, not the house state.** `automation.update_house_state` would set the house state back to Away within 15 minutes. If nobody comes, the thermostat returns to away at the 04:00 restart, as described in [_Thermostat automation_](heating.md#thermostat-automation).
+- **The warm-up skips a house that is not Away,** because the heating and [_Morning hot water_](wake-routines.md#morning-hot-water) already run there.
 - **The alarm code is in the automation's action, in Home Assistant only.** The panel requires a code to disarm. Don't copy the code into this repo, and when the codes in the panel's `secrets.yaml` change, update the automation too.
-- **The automation sends no notification of its own.** The `disarmed` push from `automation.notify_on_house_alarm` confirms it, so no push shortly after the scheduled time means the alarm is still armed.
+- **The automation sends no notification of its own.** The `disarmed` push from `automation.notify_on_house_alarm` confirms the disarm, so no push shortly after the scheduled time means the alarm is still armed.
 - **Nothing re-arms the alarm after the cleaner leaves.** Arm it from the Home Assistant app or the Alarm tile on the Home dashboard.

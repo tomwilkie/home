@@ -53,6 +53,11 @@ the morning showers when there are guests in the house. The boost length is the 
 ends on time. Saturdays get the same boost as every other day, because the evening boost
 reheats the tank for the bath, as described in [_Evening hot water_](#evening-hot-water).
 
+It boosts only while `input_select.house_state` is Day, Night or Guest, as the evening boost
+does, so an empty house is not heated. On the cleaner's day,
+[`automation.prepare_house_for_the_cleaner`](notifications.md#automationprepare_house_for_the_cleaner)
+boosts the hot water in an Away house instead.
+
 ### Catch-up triggers
 
 The boost is a one-shot command at one instant, so anything that swallows that instant loses the

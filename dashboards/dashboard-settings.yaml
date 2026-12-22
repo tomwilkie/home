@@ -151,6 +151,19 @@ views:
          -  type: grid
             cards:
                -  type: heading
+                  heading: Cleaner
+                  heading_style: title
+                  icon: mdi:broom
+               -  type: tile
+                  entity: input_boolean.cleaner_coming
+                  name: Cleaner Coming
+                  vertical: false
+                  features:
+                     -  type: toggle
+                  features_position: inline
+         -  type: grid
+            cards:
+               -  type: heading
                   heading_style: title
                   heading: Lighting
                   icon: mdi:ceiling-light
