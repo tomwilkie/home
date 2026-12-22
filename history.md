@@ -975,6 +975,19 @@ Tests run on the day:
 On pairing, the receiver held 20 °C with the hold on and carried a weekly schedule of its own,
 which the hold overrides.
 
+### 2026-12-22: thermostat follows house state
+
+`automation.set_thermostat_state` used to set the `away` preset when `zone.home` had been `0`
+and `binary_sensor.house_occupancy` `off` for an hour, read with `for: 1h`. A reload of the
+template entities recreates `binary_sensor.house_occupancy`, which resets `last_changed` even
+though the state comes back `off`. When the comfort schedule started within the hour after a
+reload, the away check failed, and the automation set the comfort target in an empty house until
+the hour passed. A startup branch already covered the 04:00 restart, but not a reload. The
+automation now follows `input_select.house_state`, which a reload does not change, and gives up the
+one-hour setback for an afternoon out. `automation.update_house_state` gained a guard that skips
+it while `sensor.house_occupancy_last_24h` has no value, so a restart cannot set Night in an
+empty house.
+
 ## ESPHome
 
 ### 2026-11-01: configs moved out of the ESPHome dashboard
