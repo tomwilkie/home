@@ -14,7 +14,7 @@ brightness and colour temperature:
 |---|---|---|---|
 | Occupancy group | `{Area Display Name} Occupancy` | `binary_sensor.{area_id}_occupancy` | `binary_sensor.toms_office_occupancy` |
 | TV playing helper | `{Area Display Name} TV Playing` | `binary_sensor.{area_id}_tv_playing` | `binary_sensor.living_room_tv_playing` |
-| Vacuum-filtered sensor | `{Area Display Name} - Presence (Vacuum Filtered)` | `binary_sensor.{area_id}_presence_vacuum_filtered` | `binary_sensor.kitchen_presence_vacuum_filtered` |
+| Vacuum-filtered sensor | `{Area Display Name} - {Presence or Motion} (Vacuum Filtered)` | `binary_sensor.{area_id}_{presence or motion}_vacuum_filtered` | `binary_sensor.kitchen_presence_vacuum_filtered` |
 | Lighting automation | `{Area Display Name} Lights` | `automation.{area_id}_lights` | `automation.living_room_lights` |
 | Adaptive lighting instance | `{Area Display Name}` | `switch.{area_id}_adaptive_lighting` | `switch.toms_office_adaptive_lighting` |
 
@@ -39,24 +39,33 @@ template helper, never directly. The vacuums otherwise turn the room lights on, 
 `binary_sensor.house_occupancy` on, so `input_select.house_state` never reaches Away while the
 house is empty.
 
-- **The template is on when the sensor is on and the vacuum is not out.** For example:
+- **The template is on when the sensor is on, the vacuum is not out, and the vacuum has not
+  changed state for five minutes.** For example:
 
   ```jinja
+  {% set vacuum = 'vacuum.kitchen_vacuum' %}
   {{ is_state('binary_sensor.kitchen_everything_presence_lite_occupancy', 'on')
-     and states('vacuum.kitchen_vacuum') not in ['cleaning', 'returning', 'paused'] }}
+     and states(vacuum) not in ['cleaning', 'returning', 'paused']
+     and now() - states[vacuum].last_changed > timedelta(minutes=5) }}
   ```
+
+- **Keep the five-minute grace period.** The kitchen vacuum reports `idle` for a moment as it
+  reaches its dock, while the presence sensor still sees it, and the basement motion sensor holds
+  on for about four minutes after the Roomba docks. Without the grace period, either one turns the
+  group on at the end of the run.
 
 - **Filter only the sensors that see the vacuum.** In the kitchen and living room that is the
   Everything Presence Lite, and the alarm motion sensors stay in the group unfiltered, so that
-  someone who walks in during a run still turns the lights on. Check a room's sensors against a
-  vacuum run in the recorder history before you choose which to filter.
+  someone who walks in during a run still turns the lights on. In the basement it is the
+  multisensor's motion detector, and the Everything Presence Lite stays unfiltered. Check a room's
+  sensors against a vacuum run in the recorder history before you choose which to filter.
 - **Make it a UI template helper in the room's area,** named as in [_Naming_](#naming). Home
   Assistant generates `tom_s_office` from an apostrophe, so rename the entity ID area-first.
 - **Tom's Office Occupancy is a template, not a group.** It needs both the multisensor and the
   presence sensor to turn on, and either to stay on, so the filtered sensor replaces the presence
   sensor inside its template.
-- **The presence sensors are ignored for the whole run.** Someone who sits still in the room while
-  its vacuum is out can see the lights go off.
+- **A filtered sensor is ignored for the whole run and five minutes after it.** Someone who sits
+  still in the room while its vacuum is out can see the lights go off.
 
 ## `room-light` eligibility
 
