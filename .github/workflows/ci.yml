@@ -37,7 +37,7 @@ jobs:
       - name: markdownlint
         env:
           # renovate: datasource=npm depName=markdownlint-cli2
-          MARKDOWNLINT_VERSION: 0.24.2
+          MARKDOWNLINT_VERSION: 0.25.0
         run: npx --yes "markdownlint-cli2@${MARKDOWNLINT_VERSION}"
       - name: shellcheck
         run: shellcheck scripts/*
