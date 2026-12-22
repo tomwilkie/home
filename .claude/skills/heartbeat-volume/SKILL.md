@@ -24,7 +24,8 @@ change anything. Replace `YYYY-MM` with the current year and month:
 
 ```sh
 git fetch origin
-gh pr list --state all --head claude/heartbeat-volume-YYYY-MM --json number,state,url
+gh api "repos/tomwilkie/home/pulls?state=all&head=tomwilkie:claude/heartbeat-volume-YYYY-MM" \
+  --jq '.[] | {number, state, html_url}'
 git push --dry-run origin origin/main:refs/heads/claude/heartbeat-volume-YYYY-MM
 ```
 
@@ -57,8 +58,14 @@ git push --dry-run origin origin/main:refs/heads/claude/heartbeat-volume-YYYY-MM
 3. Run `scripts/check-pii`, then commit with `git -c commit.gpgsign=false commit`. The message is
    `docs(wake): lower the nursery heartbeat volume to NEW`, with the old and new volumes in its
    body, and no `Co-Authored-By` or `Claude-Session` line. Replace `NEW` with the new volume.
-4. Push the branch, and open a pull request against `main` with `gh pr create`. Use the commit
-   message as its title and body, and don't name a model. Don't merge it or comment on it.
+4. Push the branch, and open a pull request with the commit message as its title and body. Don't
+   name a model, and don't merge the pull request or comment on it. `gh pr create` doesn't work here,
+   because [cloud sessions refuse GraphQL](../../../scheduled-tasks.md#rules):
+
+   ```sh
+   gh api repos/tomwilkie/home/pulls -f base=main -f head=claude/heartbeat-volume-YYYY-MM \
+     -f title="TITLE" -f body="BODY" --jq .html_url
+   ```
 
 ## Report
 
