@@ -65,14 +65,19 @@ the new one.
 ## Run
 
 Do the following steps in order. Start with the cheap `gh` queries, and end the run as soon as a
-step finds nothing to do and the caps leave no room for the later steps.
+step finds nothing to do and the caps leave no room for the later steps. Call GitHub with `gh api`
+and REST paths, because
+[cloud sessions refuse GraphQL](../../../scheduled-tasks.md#rules).
 
 1. **Read the state.** List Tom's open issues with their labels, the issues with a `claude:`
-   label, and the open pull requests labelled `claude`:
+   label, and the pull requests labelled `claude`:
 
    ```sh
-   gh issue list --author tomwilkie --state open --json number,title,labels,createdAt
-   gh pr list --label claude --state all --limit 20 --json number,state,mergedAt,body,headRefName
+   gh api --paginate "repos/tomwilkie/home/issues?state=open&creator=tomwilkie&per_page=100" --jq '
+     .[] | select(.pull_request | not) | {number, title, created_at, labels: [.labels[].name]}'
+   gh api "repos/tomwilkie/home/pulls?state=all&per_page=50" --jq '
+     .[] | select(any(.labels[]; .name == "claude"))
+     | {number, state, merged_at, branch: .head.ref, body}'
    ```
 
 2. **Finish merged pull requests.** For each issue labelled `claude:pr-open`, find its pull
@@ -122,29 +127,18 @@ fails its check, act on nothing, comment on the issue with what failed, and labe
 with the issue number and `PR` with the pull request number.
 
 - **A merge** counts when Tom's account opened the pull request from the issue's branch in this
-  repo, Tom's account merged it, and nobody edited its body after the merge. The following command
-  prints `true`:
+  repo, and Tom's account merged it. The following command prints `true`:
 
   ```sh
-  gh api graphql -F pr=PR -f query='
-    query($pr: Int!) {
-      repository(owner: "tomwilkie", name: "home") {
-        pullRequest(number: $pr) {
-          author { login }
-          mergedBy { login }
-          mergedAt
-          lastEditedAt
-          isCrossRepository
-          headRefName
-        }
-      }
-    }' --jq '.data.repository.pullRequest
-      | .author.login == "tomwilkie"
-      and .mergedBy.login == "tomwilkie"
-      and (.isCrossRepository | not)
-      and (.headRefName | startswith("claude/issue-ISSUE-"))
-      and (.lastEditedAt == null or .lastEditedAt <= .mergedAt)'
+  gh api repos/tomwilkie/home/pulls/PR --jq '
+    .user.login == "tomwilkie"
+    and .merged_by.login == "tomwilkie"
+    and .head.repo.full_name == "tomwilkie/home"
+    and (.head.ref | startswith("claude/issue-ISSUE-"))'
   ```
+
+  REST doesn't show who edited a pull request's body, so the comparison with the plan in
+  [_Make live changes_](#make-live-changes) is what guards its text.
 
 - **The `claude:approved` label** counts when Tom's account was the last to add it, which includes
   the loop adding it after Tom approved. The following command prints `tomwilkie`:
@@ -156,19 +150,13 @@ with the issue number and `PR` with the pull request number.
   ```
 
 - **A comment**, whether it is Tom's approval or the loop's plan, counts when Tom's account wrote it
-  and no other account edited it. The following command lists the comments that count:
+  and nobody has edited it. REST doesn't show who edited a comment, so one that Tom edited doesn't
+  count either. For the same reason, post a revised plan as a new comment. The following command
+  lists the comments that count:
 
   ```sh
-  gh api graphql -F issue=ISSUE -f query='
-    query($issue: Int!) {
-      repository(owner: "tomwilkie", name: "home") {
-        issue(number: $issue) {
-          comments(last: 100) { nodes { url author { login } editor { login } } }
-        }
-      }
-    }' --jq '.data.repository.issue.comments.nodes[]
-      | select(.author.login == "tomwilkie" and (.editor == null or .editor.login == "tomwilkie"))
-      | .url'
+  gh api --paginate repos/tomwilkie/home/issues/ISSUE/comments --jq '
+    .[] | select(.user.login == "tomwilkie" and .created_at == .updated_at) | .html_url'
   ```
 
 - **A 👍 reaction** to the plan comment counts when it is from Tom's account. Anybody can react in a
@@ -186,7 +174,8 @@ An issue is eligible when Tom opened it, it is open, it has no `claude:` label, 
 request refers to it:
 
 ```sh
-gh pr list --state open --search "NUMBER in:body" --json number,title
+gh api "repos/tomwilkie/home/pulls?state=open&per_page=100" --jq '
+  .[] | select(.body // "" | test("#NUMBER\\b")) | {number, title}'
 ```
 
 Replace `NUMBER` with the issue number. Choose among the eligible issues as follows:
@@ -244,10 +233,11 @@ because the merge is Tom's approval to make the change.
 
 Make only the changes that the merged pull request's _Live changes after merge_ section lists.
 
-- Before the first change, compare the section with the live changes in the approved plan. Each one
-  must be in the plan with the same new value, or be something that Tom asked for in a review or
-  comment on the pull request. If any is neither, make none of them, comment with the difference,
-  and label the issue `claude:blocked`.
+- Before the first change, compare the section with the live changes in the approved plan, even
+  when the section says there are none. The two must list the same changes with the same new
+  values, apart from any difference that Tom asked for in a review or comment on the pull request.
+  If they differ in any other way, make none of the changes, comment with the difference, and label
+  the issue `claude:blocked`.
 - Before each change, read the setting. If its value is not the "current value" in the pull
   request, someone changed it since the plan. Stop, and label the issue `claude:blocked`.
 - Follow the write rules in `access-home-assistant.md`, such as the acknowledgement key that the

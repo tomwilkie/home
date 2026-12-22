@@ -25,6 +25,7 @@ a skill takes effect by itself, and a change to the settings file needs a sessio
 - **Attach only the connectors that the skill uses.** Claude attaches every connected connector to a new task by default, and a run can write through each one.
 - **Create a Claude Code task with this repo attached, not a Cowork task.** A Cowork task has no checkout, so it can't load the skill or open a pull request, and it comes with tools that control your computer.
 - **Use an environment with limited network access** unless the skill needs to reach other hosts.
+- **Call GitHub with `gh api` and REST paths in the skill.** Cloud sessions refuse GitHub's GraphQL API, which most `gh pr` and `gh issue` commands use. Something that works on your laptop can fail in a run.
 - **Review a change to `.claude/` as you would a change to the live system.** Merging it approves everything that the task then does unattended.
 
 ## Change a task
@@ -33,8 +34,9 @@ a skill takes effect by itself, and a change to the settings file needs a sessio
 2. After the merge, ask a Claude Code session to apply the settings file. The session updates the task with its `RemoteTrigger` tool. The web page and `/schedule update` also change a task.
 3. Read the task back, and compare it with the file as described in [_Check for drift_](#check-for-drift).
 
-To replace a task, create the new one, check a run, then disable the old one. Deleting a task also
-deletes its past runs.
+To add or replace a task, create it with a prompt that only checks the environment: the repo, the
+GitHub commands that the skill uses, and the connectors. Run it, then switch it to the real prompt.
+Disable or delete the old task last. Deleting a task also deletes its past runs.
 
 ## Check for drift
 
