@@ -926,6 +926,15 @@ moved out of `automation.nursery_sleep_routine` into `automation.nursery_heartbe
 19:00–07:00 schedule, and the routine took over the nursery notifications toggle, which had been
 off permanently.
 
+### 2026-12-20: heartbeat volume cut with no pull request
+
+The live heartbeat volume was 0.39 while `wake-routines.md` said 0.43, which is one 10% cut. The
+monthly task had fired on 20 December and opened no pull request. It was a Cowork task with no repo
+attached, and its prompt still named `master`, so either could have stopped the pull request. The
+task's run left no log to say which. The prompt moved to the `heartbeat-volume` skill, which checks
+that it can push before it changes the volume, and
+[scheduled-tasks.md](scheduled-tasks.md) records how tasks are managed.
+
 ## Heating
 
 ### 2026-10-30: house state never reached Away

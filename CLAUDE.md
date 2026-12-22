@@ -38,12 +38,15 @@ areas, read every matching document. The table says what each one covers and whe
 | [zigbee2mqtt-sync.md](zigbee2mqtt-sync.md) | How to make zigbee2mqtt friendly names match Home Assistant device names with the `mosquitto` CLI. | You rename a Zigbee device. |
 | [vehicles.md](vehicles.md) | The DVLA Vehicle Enquiry Service integration: one config entry per car, registration numbers without spaces, the 24-hour scan interval that keeps the cars inside the API key's monthly limit, why the integration's options form must not be used, how to add a car by copying the API key from an existing entry, the days-until template sensors that feed the tax and MOT alert, the Garage area, device and entity names for each car, and why their entity IDs can't be committed. | You add or remove a car, a car's tax or MOT sensor looks wrong, a tax or MOT reminder is missing, the Cars dashboard is wrong, the DVLA API refuses requests, or a dashboard or automation uses a car's entity. |
 | [recorder.md](recorder.md) | The size of the automatic backup and why it must stay under 500 MiB; what a backup contains, and why every app must run a prebuilt image; the `recorder:` exclusions in `configuration.yaml`, what an excluded entity loses, and which noisy entities stay recorded on purpose; how to find the chattiest entities, exclude one, purge it and repack the database; trimming long-term statistics to 13 months and clearing an excluded entity's statistics; how to measure a backup without uploading it. | A backup is large or its upload fails, the backup size alert fires, `Exporter down` fires in the early morning with nothing down, the recorder database grows, an entity's history or statistics are missing, you add a chatty integration or a locally built app, or you leave a copy of data in the config folder. |
+| [scheduled-tasks.md](scheduled-tasks.md) | The Claude scheduled tasks that work on this repo (the issue loop and the monthly nursery heartbeat volume cut): the skill and the settings file, `.claude/scheduled-tasks.yaml`, that define each one; the rules for prompts, connectors, environments and task type; how to change a task, apply its settings and check it for drift. | You add, change, replace or remove a scheduled task, you change a skill that one runs, or a scheduled task fails or does something unexpected. |
 | [history.md](history.md) | Incident narratives, outage timelines, root-cause analyses, test-run results, measurements and superseded designs, under dated entries per area. | You need to know how a rule came about, you are investigating an incident that looks like an earlier one, or you are recording an investigation, a measurement or a "status as of". |
 
 The project skills in `.claude/skills/` are `ha-api` (call the REST API through
 `scripts/ha-api`), `ha-health-check` (audit the live instance), `rename-entities` (bring an
-area's names into line with naming-conventions.md) and `issue-loop` (the hourly scheduled task
-that investigates Tom's issues, posts a plan, and implements it once he approves).
+area's names into line with naming-conventions.md), `issue-loop` (the hourly scheduled task
+that investigates Tom's issues, posts a plan, and implements it once he approves) and
+`heartbeat-volume` (the monthly scheduled task that lowers the volume of the nursery heartbeat
+track).
 
 # Documentation style
 
