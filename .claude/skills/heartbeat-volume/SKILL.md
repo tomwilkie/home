@@ -1,0 +1,62 @@
+---
+name: heartbeat-volume
+description: >
+  Lower the volume of the nursery heartbeat track by 10%, to wean Kiran off it, and open a pull
+  request that updates the documented volume.
+
+  TRIGGER THIS SKILL WHEN:
+  - The monthly scheduled task fires
+  - User runs /heartbeat-volume
+---
+
+# Heartbeat volume
+
+A Claude Code cloud scheduled task runs this skill once a month. Each run lowers the volume by
+10% of its value at the time. Merging a change to this skill is Tom's approval for the cuts, so a
+run doesn't ask before it changes the volume.
+
+Change one setting in Home Assistant, the volume in the following steps, and nothing else.
+
+## Check that the run can finish
+
+A cut with no pull request leaves the documented volume wrong, so make these checks before you
+change anything. Replace `YYYY-MM` with the current year and month:
+
+```sh
+git fetch origin
+gh pr list --state all --head claude/heartbeat-volume-YYYY-MM --json number,state,url
+git push --dry-run origin origin/main:refs/heads/claude/heartbeat-volume-YYYY-MM
+```
+
+- If the list shows a pull request, this month's cut is done. Stop, and report its link.
+- If a command fails, stop, change nothing, and report the error.
+
+## Lower the volume
+
+1. Read `CLAUDE.md` and [_Heartbeat track_](../../../wake-routines.md#heartbeat-track).
+2. Read `automation.nursery_heartbeat` with `ha_config_get_automation`. In the
+   `Start the heartbeat` branch, find the step with the alias `Set the heartbeat volume`, and read
+   its `volume_level`. If the automation or the step is missing, stop and report it.
+3. Work out the new volume: the current volume times 0.9, rounded to two decimal places. For
+   example, 0.39 becomes 0.35. There is no lower limit.
+4. Call `ha_get_skill_guide` with no arguments to get the `BestPracticeKey`. Then change that
+   step's `volume_level` with `ha_config_set_automation`, using `python_transform`, the
+   `config_hash` from step 2 and `MandatoryBPS=false`.
+5. Read the automation back, and check that the volume is the new one and nothing else changed.
+   If the write failed, open no pull request, and report what went wrong.
+
+## Update the document
+
+1. Create the branch `claude/heartbeat-volume-YYYY-MM` from `origin/main`.
+2. In the _Heartbeat track_ section of `wake-routines.md`, set the volume to the new one, whatever
+   the document said before. Change nothing else.
+3. Run `scripts/check-pii`, then commit with `git -c commit.gpgsign=false commit`. The message is
+   `docs(wake): lower the nursery heartbeat volume to NEW`, with the old and new volumes in its
+   body, and no `Co-Authored-By` or `Claude-Session` line. Replace `NEW` with the new volume.
+4. Push the branch, and open a pull request against `main` with `gh pr create`. Use the commit
+   message as its title and body, and don't name a model. Don't merge it or comment on it.
+
+## Report
+
+End the run with the old volume, the new volume and the pull request's link. If the volume changed
+but the pull request failed, say so first, because the document is then wrong.

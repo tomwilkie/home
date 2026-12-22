@@ -153,8 +153,10 @@ the first two hours of the night.
 
 `automation.nursery_heartbeat` plays `library://track/129` ("Baby Sleep Heartbeat") on
 `media_player.nursery_homepod_mini_ma_player` when `schedule.kiran_sleep` turns on, at volume
-0.43 with `repeat: one`, and stops it and sets `repeat_set: off` when the schedule turns off. It
-follows the schedule rather than the boolean, so naps get no heartbeat.
+0.39 with `repeat: one`, and stops it and sets `repeat_set: off` when the schedule turns off. It
+follows the schedule rather than the boolean, so naps get no heartbeat. The monthly
+[`heartbeat-volume` skill](.claude/skills/heartbeat-volume/SKILL.md) lowers the volume by 10% each
+time.
 
 - **Set the volume after `music_assistant.play_media`, on the Music Assistant proxy entity.** Music Assistant applies its own stored player volume about a second into playback, so a `media_player.volume_set` before the play call, or on the native `apple_tv` entity, is overwritten with no error. The step sits after the play call with a three-second delay.
 - **Don't announce through the HomePod's native `apple_tv` entity.** A replace-mode announcement takes the HomePod's AirPlay output away from Music Assistant, which keeps reporting `playing` into a silent room. Only a fresh `music_assistant.play_media` rebuilds the session. The notification players group therefore uses the proxy, as described in [_Choose the entity that supports announce_](notifications.md#choose-the-entity-that-supports-announce).
