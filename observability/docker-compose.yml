@@ -54,7 +54,9 @@ services:
       - run
       - /etc/alloy/config.alloy
       - --storage.path=/var/lib/alloy
-      - --server.http.listen-addr=0.0.0.0:12345
+      # Localhost only: the UI and API have no auth, and host networking would
+      # put them on the LAN.
+      - --server.http.listen-addr=127.0.0.1:12345
       # Required for loki.source.syslog "raw" format (UniFi sends CEF, not
       # RFC-compliant syslog). See alloy/config.alloy → loki.source.syslog.unifi.
       - --stability.level=experimental

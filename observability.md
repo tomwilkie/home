@@ -338,6 +338,10 @@ SSH as `root@homeassistant.local`:
 `/homeassistant/alloy/config.alloy` is `/mnt/data/supervisor/homeassistant/alloy/config.alloy`
 to the Supervisor. Alloy's persistent state is the Docker volume `alloy-data`.
 
+Alloy's HTTP server listens on `127.0.0.1:12345` only. The UI and API have no auth, and with host
+networking any other address puts them on the LAN. Query the API on the host itself, for example
+`ssh root@homeassistant.local curl -s localhost:12345/-/ready`.
+
 ### Upgrading Alloy
 
 Renovate watches the `image:` tag in `docker-compose.yml` and opens a pull request when Grafana
