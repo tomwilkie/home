@@ -184,7 +184,9 @@ without the label:
 
 | Apps | Updated by | Why |
 |---|---|---|
-| Advanced SSH & Web Terminal, HomeConnect2MQTT, Mosquitto broker, Studio Code Server, Tailscale | `automation.update_apps` | An update stops each for about 30 seconds, and what depends on it reconnects. |
+| AdGuard Home, Advanced SSH & Web Terminal, chrony, Cloudflared, HomeConnect2MQTT, Mosquitto broker, Studio Code Server, Tailscale | `automation.update_apps` | An update stops each for about 30 seconds, and what depends on it reconnects. |
+| Music Assistant | Hand | It releases almost weekly, an update can re-create players, and it plays the nursery heartbeat. |
+| Zigbee2MQTT MCP | Hand | It is a young project with one main developer, and it can control the Zigbee network. |
 | Zigbee2MQTT (Prometheus), Z-Wave JS UI | Hand | An update takes every Zigbee or Z-Wave device offline, and a bad one keeps them offline. |
 
 ### Verify the app updates
