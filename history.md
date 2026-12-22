@@ -1056,6 +1056,19 @@ in the 10 minutes before it, and free memory fell from 133 KB to 127 KB.
 
 ## Zigbee
 
+### 2026-12-21: one lost ping fired the channel access alert
+
+At 22:01:18 UTC the first ping to `Nursery - Hue Go` failed with `MAC_CHANNEL_ACCESS_FAILURE`, and
+the alert sent an email. The light reported four seconds later, and other devices reported
+throughout. It was the only such failure since the move to the SLZB on 8 December, against about
+134,000 successful sends between 9 and 22 December. What occupied the channel is unknown. No
+access point was on Wi-Fi channel 1, which overlaps Zigbee channel 11.
+
+The alert counted every log line with the error, so its count was changed to leave out a first
+ping (`attempt 1/2`). Checked against every failure in Loki since 23 November, the new count
+finds all 13 bursts of two or more failures and a single failed command on 29 November. It
+leaves out four lone first pings, including this one.
+
 ### 2026-12-08: coordinator moved to the SLZB-06p10
 
 From late November the coordinator, a Sonoff ZBDongle-P (CC2652P) on Z-Stack firmware
