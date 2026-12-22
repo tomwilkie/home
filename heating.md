@@ -64,33 +64,35 @@ boiler directly. It makes one `climate.set_temperature` call on the receiver's h
 
 ## Thermostat automation
 
-`automation.set_thermostat_state` sets the thermostat from presence and
-`schedule.house_comfort_mode`:
+`automation.set_thermostat_state` sets the thermostat from `input_select.house_state`:
 
-| Mode | Action | When |
-|---|---|---|
-| Away | The `away` preset | `zone.home` has been `0` and `binary_sensor.house_occupancy` `off` for an hour |
-| Comfort | Target from `input_number.house_comfort_temperature` | Otherwise, while the schedule is `on` |
-| Sleep | Target from `input_number.house_sleep_temperature` | Otherwise, while the schedule is `off` |
+| House state | Action |
+|---|---|
+| Away | The `away` preset |
+| Day | Target from `input_number.house_comfort_temperature` |
+| Guest | Target from `input_number.house_comfort_temperature` |
+| Night | Target from `input_number.house_sleep_temperature` |
 
 It does nothing while the thermostat is `off`.
 
-- **It acts on transitions only, so a manual change lasts until the next one.** The triggers are a schedule change, the house empty for an hour, a return from away, Home Assistant starting, and a change to either temperature helper. A helper change acts only when its mode is the active one, so moving the sleep slider during comfort hours does nothing until the schedule turns off. An hourly re-assert used to undo manual changes within the hour, which is why the automation was once disabled.
-- **A return only acts when the preset is `away`.** Occupancy flips `on` many times a day, and acting on each flip would undo manual changes.
-- **The away triggers carry `for: 1h`, and so do the away conditions.** Either dwell can finish first, so each trigger re-checks both.
-- **At startup the away check drops the dwell.** A restart resets `last_changed`, so `for: 1h` cannot pass. Without this branch, the 04:00 restart of an empty house would switch it out of away for good.
-- **`mode: restart`.** The zone and occupancy triggers can fire together, and every branch reads current state, so the latest run is the right one.
+- **It acts on transitions only, so a manual change lasts until the next one.** The triggers are a house state change, Home Assistant starting, and a change to either temperature helper. A helper change acts only when its mode is the active one, so moving the sleep slider during the day does nothing until the house state changes to Night. An hourly re-assert used to undo manual changes within the hour, which is why the automation was once disabled.
+- **The heating follows house state, not occupancy.** House state keeps its value through a restart, and its Away rule reads the recorder, so neither the 04:00 restart nor a reload of the template entities changes it. An earlier one-hour away rule read `for: 1h` on occupancy, which a reload resets, and the heating came back on in an empty house (see [_2026-12-22: thermostat follows house state_](history.md#2026-12-22-thermostat-follows-house-state)).
+- **The heating drops back only after 24 hours empty.** An afternoon or a day out stays at the comfort or sleep target. A return reaches the heating at the next run of `automation.update_house_state`, within 15 minutes.
+- **`mode: restart`.** Every branch reads current state, so the latest run is the right one.
 
-### Two definitions of away
+### House state
 
-`automation.update_house_state` sets `input_select.house_state` to `Away` after 24 hours
-without occupancy. The heating uses one hour without occupancy and with nobody in `zone.home`.
-The difference is deliberate: the heating should drop back for an afternoon out, while
-`house_state` marks a trip away.
+`automation.update_house_state` sets `input_select.house_state` every 15 minutes, when
+`binary_sensor.house_occupancy` changes and when `schedule.house_comfort_mode` changes:
 
-The `Away` branch reads `sensor.house_occupancy_last_24h` below `0.01` hours, not a state
-condition with `for: 24h`, because the 04:00 restart resets `last_changed` and the `for:` timer
-with it (see [_2026-10-30: house state never reached Away_](history.md#2026-10-30-house-state-never-reached-away)).
-The sensor is described in [_Evening hot water_](wake-routines.md#evening-hot-water). The
-robot vacuums are filtered out of the occupancy groups, because a run would otherwise restart the
-24 hours: see [_Rooms with a robot vacuum_](lighting-automation.md#rooms-with-a-robot-vacuum).
+| House state | When |
+|---|---|
+| Away | `sensor.house_occupancy_last_24h` is below `0.01` hours |
+| Day | Otherwise, while the schedule is `on` |
+| Night | Otherwise, while the schedule is `off` |
+
+Nothing sets Guest. Set it by hand to keep the comfort target overnight.
+
+- **Away reads `sensor.house_occupancy_last_24h`, not a state condition with `for: 24h`.** The 04:00 restart resets `last_changed` and the `for:` timer with it (see [_2026-10-30: house state never reached Away_](history.md#2026-10-30-house-state-never-reached-away)). The sensor is described in [_Evening hot water_](wake-routines.md#evening-hot-water).
+- **It does nothing while `sensor.house_occupancy_last_24h` is `unknown` or `unavailable`.** The sensor has no value for a moment after a restart. Without the guard, the Away check fails and an empty house is set to Night, which heats it, until the next run.
+- **The robot vacuums are filtered out of the occupancy groups,** because a run would otherwise restart the 24 hours: see [_Rooms with a robot vacuum_](lighting-automation.md#rooms-with-a-robot-vacuum).
