@@ -5,7 +5,7 @@ brightness and colour temperature:
 
 - **Occupancy group:** one binary sensor that aggregates the area's motion, presence and TV-playing sensors.
 - **Lighting automation:** an instance of the `twilkie/motion_lights.yaml` blueprint, which turns the room lights on when the area is occupied and off after a timeout.
-- **`room-light` label:** marks the light entities in the area that the automation controls.
+- **`room-light` label:** marks the light entities in the area that the automation controls. [_Security lights_](#security-lights) also uses it.
 - **Adaptive lighting:** a per-area instance that adjusts brightness and colour temperature by time of day and sun position.
 
 ## Naming
@@ -78,6 +78,14 @@ Label a light entity `room-light` if all of the following are true:
 
 Decorative and accent lights and utility task lights, such as a 3D printer light, have no
 exemption. Apply the same rules.
+
+## Security lights
+
+`automation.security_lights` turns on every `room-light` light at sunset, and off two hours later,
+while `input_select.house_state` is Away, so that the empty house looks occupied.
+
+- **It reads house state, not occupancy.** A condition of occupancy `off` with `for: 24h` never passed, because the 04:00 restart resets the timer (see [_House state_](heating.md#house-state)).
+- **It targets the `room-light` label, not `all`.** `all` also switched on indicator LEDs, such as the presence sensors' own LEDs and the bedside clock backlight.
 
 ## Adaptive lighting
 

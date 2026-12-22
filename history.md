@@ -631,6 +631,15 @@ group never went `off` and the turn-off never ran. The window closed at about 08
 watching it, and the lights stayed on until they were turned off by hand at 11:05. The
 `daylight` trigger was added to the blueprint as the counterpart of `darkness_fell`.
 
+### 2026-12-22: Security lights never ran
+
+`automation.security_lights` required `binary_sensor.house_occupancy` to be `off` with
+`for: 24h`. The 04:00 restart resets `last_changed`, so the timer never passed 24 hours, and the
+automation had not run since 28 December 2024. It now reads `input_select.house_state` Away, which
+the recorder backs. Its action turned on `entity_id: all`, which included indicator LEDs, and now
+targets the `room-light` label. It moved to the current `triggers`, `conditions`, `actions` and
+`action` syntax at the same time.
+
 ## Maintenance
 
 ### 2026-12-07: Zigbee2MQTT MCP app could not find the broker
