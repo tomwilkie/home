@@ -12,8 +12,8 @@ internet connections and the Wi-Fi layout are in [network.md](network.md).
 
 ## Goals
 
-- **IOT devices reach the internet and Home Assistant only.** They don't reach the main LAN, the Cameras VLAN or each other. IOT devices with a local-only integration don't reach the internet either. The one peer-to-peer exception is the [Nursery network](#nursery-network).
-- **Cameras reach Home Assistant and the UniFi network video recorder (NVR) only.** They have no internet access and no lateral access, including to each other.
+- **IOT devices reach the internet and Home Assistant only.** They don't reach the gateway's admin ports, the main LAN, the Cameras VLAN or each other. IOT devices with a local-only integration don't reach the internet either. The one peer-to-peer exception is the [Nursery network](#nursery-network).
+- **Cameras reach Home Assistant and the UniFi network video recorder (NVR) only.** They have no internet access and no lateral access, including to each other, and don't reach the gateway's admin ports.
 - **The isolation is auditable.** A device that breaches these rules is visible.
 
 ## Network map
@@ -80,7 +80,7 @@ DNS and the NVR). It blocks IOT and Cameras to Internal, and also blocks Interna
 Internal to Cameras, which would stop Home Assistant controlling devices and pulling streams. It
 also blocks routed traffic between two networks in the same custom zone, so the IOT and Nursery
 networks cannot reach each other. The following custom policies add the Home Assistant
-exceptions, block camera internet access and add logging for the audit. Within each zone pair they are listed in evaluation order:
+exceptions, narrow the access to the gateway, block camera internet access and add logging for the audit. Within each zone pair they are listed in evaluation order:
 
 | Zone pair | Policy | Action | Logged | Purpose |
 |---|---|---|---|---|
@@ -88,9 +88,19 @@ exceptions, block camera internet access and add logging for the audit. Within e
 | IOT to Internal | `Printer to NAS SMB` | ALLOW tcp to `192.168.0.18` port 445, source matched on the printer's client MAC | no | [Scan to the NAS](#scan-to-the-nas) |
 | IOT to Internal | `Block IOT to LAN` | BLOCK, `NEW` and `INVALID` states | yes | Containment |
 | IOT to IOT | `Block IOT Inter-Network` | BLOCK, `NEW` and `INVALID` states | yes | Logged copy of the predefined intra-zone block, so IOT to Nursery attempts reach the audit |
+| IOT to Gateway | `IOT to Gateway Services` | ALLOW udp, ports 67 and 5353 | no | DHCP and mDNS |
+| IOT to Gateway | `IOT mDNS Replies to Gateway` | ALLOW udp from source port 5353 to ports 32768 to 60999 | no | [Discovery replies](#ports-that-iot-and-cameras-reach-on-the-gateway) |
+| IOT to Gateway | `IOT Ping to Gateway` | ALLOW icmp | no | The eufy baby camera and the Elgato light ping the gateway all the time |
+| IOT to Gateway | `IOT Discovery Broadcasts` | ALLOW udp port 10001 to `255.255.255.255` and UniFi's discovery multicast address | no | Keeps the gateway's own broadcasts out of the block log |
+| IOT to Gateway | `Block IOT to Gateway` | BLOCK, `NEW` and `INVALID` states | yes | Closes the admin page, SSH and every other port |
 | Internal to IOT | `LAN to IOT` | ALLOW | no | The LAN initiates to IOT (ESPHome, Cast, printing) |
 | Cameras to Internal | `Block Cameras to LAN` | BLOCK, `NEW` and `INVALID` states | yes | Containment |
 | Cameras to External | `Block Cameras to Internet` | BLOCK | yes | Protect updates cameras through the NVR |
+| Cameras to Gateway | `Cameras to Gateway Services` | ALLOW tcp and udp, ports 53, 67, 6666, 7442, 7444, 7550 and 33434 to 33534 | no | DNS, DHCP, UniFi Protect and traceroute |
+| Cameras to Gateway | `Cameras Ping to Gateway` | ALLOW icmp | no | Cameras ping the gateway |
+| Cameras to Gateway | `Camera Discovery Replies to Gateway` | ALLOW udp from source port 10001 to ports 32768 to 60999 | no | [Discovery replies](#ports-that-iot-and-cameras-reach-on-the-gateway) |
+| Cameras to Gateway | `Cameras Discovery Broadcasts` | ALLOW udp port 10001 to `255.255.255.255` and UniFi's discovery multicast address | no | Keeps the gateway's own broadcasts out of the block log |
+| Cameras to Gateway | `Block Cameras to Gateway` | BLOCK, `NEW` and `INVALID` states | yes | Closes the admin page, SSH and every other port |
 | Internal to Cameras | `Home Assistant to Cameras` | ALLOW from `192.168.0.12` | no | Home Assistant pulls camera streams (RTSP) |
 | IOT to External | `Block IOT DNS to Internet` | BLOCK tcp and udp, port group `DNS Ports` | yes | Plain DNS and DNS over TLS to any resolver |
 | IOT to External | `Block IOT to Public DNS Providers` | BLOCK all ports, address group `Public DNS Resolvers` | yes | DNS over HTTPS and anything else to the known public resolvers |
@@ -132,6 +142,25 @@ device needs, such as SSH, the MCP servers and add-on web UIs, and some of them 
 The measurements behind the list are in
 [_2026-12-07: Home Assistant ports closed to IOT and Cameras_](history.md#2026-12-07-home-assistant-ports-closed-to-iot-and-cameras).
 
+### Ports that IOT and Cameras reach on the gateway
+
+The predefined matrix opens every port on the gateway to IOT and Cameras, including its admin
+page and SSH. The IOT to Gateway and Cameras to Gateway policies leave open only what the devices
+use, on every address the gateway has:
+
+- **Discovery replies need their own policies.** The mDNS reflector and UniFi device discovery send their queries from a temporary high port, and a device replies straight to that port. The query went to a multicast or broadcast address, so the connection tracker treats the reply as a new connection. Without `IOT mDNS Replies to Gateway`, discovery of IOT devices breaks. Without `Camera Discovery Replies to Gateway`, the NVR could fail to find a camera whose address changes.
+- **IOT has no DNS or NTP policy.** Both go to Home Assistant, and the [DNAT redirect](#dnat-redirect) rewrites any that are sent to the gateway before the firewall sees them. Cameras use the gateway's DNS.
+- **Keep each block last in its zone pair.** A policy that is added later lands after it and never matches until you [move it](#rule-ordering).
+- **Adding a camera or updating camera firmware might need another port,** because neither has been tried with the block on. If one fails, query `{log_type="firewall", rule="Block Cameras to Gateway"}` in Loki for the port, or disable the block until it finishes.
+- **`Block IOT to Gateway` logs the kitchen vacuum's broadcasts** to UDP port 6667. They need no answer.
+
+To test the block, join a laptop to the `iot` SSID and try the gateway's ports. Turn Tailscale off
+first, or force the Wi-Fi interface with `nc -b en0` or `curl --interface en0`. Tailscale's route
+to the Default network otherwise carries the test around the firewall, and the ports look open.
+
+The measurements behind the lists are in
+[_2026-12-22: Gateway admin ports closed to IOT and Cameras_](history.md#2026-12-22-gateway-admin-ports-closed-to-iot-and-cameras).
+
 ### Scan to the NAS
 
 The HP OfficeJet Pro 9020 in Tom's Office scans to the `Scans` share on the Synology NAS
@@ -151,8 +180,8 @@ policy with logging enabled, and the [audit](#audit-the-isolation), the Loki pip
 
 ### Containment blocks match new connections only
 
-`Block IOT to LAN` and `Block Cameras to LAN` must use `connection_state_type: CUSTOM` with
-`connection_states: ["NEW","INVALID"]`, not `ALL`.
+`Block IOT to LAN`, `Block Cameras to LAN`, `Block IOT to Gateway` and `Block Cameras to Gateway`
+must use `connection_state_type: CUSTOM` with `connection_states: ["NEW","INVALID"]`, not `ALL`.
 
 UniFi creates a block with `ALL`, which also drops the `ESTABLISHED` and `RELATED` return traffic
 of connections that a LAN device started. That breaks Internal to IOT for every main-LAN host,
@@ -240,7 +269,7 @@ port. The following rules limit what that port gives them:
 - **The camera ports cannot be locked to their camera.** **Lock Port to UniFi Device** refuses any device other than the adopted one, and is the stronger control. The `USWED37` switches that carry the cameras offer neither it nor **MAC Address Filter**; under **Port Security** they offer only **Port Isolation**. The `USW Pro Max 16 PoE` offers both. To lock a camera port, move the camera to that switch or replace the switch.
 
 A device on a camera cable can therefore still join the Cameras network, where the
-[firewall policies](#firewall-policies) let it reach only Home Assistant and the gateway. The
+[firewall policies](#firewall-policies) let it reach only the camera ports on the gateway. The
 DHCP pool is left at its full size, because a static address sidesteps an exhausted pool and the
 wireless doorbell shares the network.
 
@@ -483,6 +512,7 @@ matched. A healthy result has the following properties:
 
 - **IOT and Nursery:** the only allowed `local` destinations are `192.168.0.12`, on a port in `Home Assistant IOT Ports`, and the network's own gateway address (`192.168.2.1` or `192.168.5.1`). An allowed `local` DNS or NTP flow to a public address is the DNAT redirect at work. Any other allowed local destination is a rule gap.
 - **Cameras:** the only allowed local destination is the gateway, which hosts the NVR. Any allowed internet flow is a breach.
+- **All three, to the gateway:** allowed flows use only the ports in [_Ports that IOT and Cameras reach on the gateway_](#ports-that-iot-and-cameras-reach-on-the-gateway).
 - **Both:** blocked flows to other LAN hosts show the containment policies doing their job.
 
 `unifi_get_traffic_flow_statistics` gives a top-talkers and top-blocked overview. Loki keeps the
@@ -494,6 +524,7 @@ as 443, is a connection that Home Assistant started and the tracker picked up in
 
 ## Known gaps
 
+- **UDP ports 32768 to 60999 on the gateway stay open** to an IOT device that sends from port 5353, and to a camera that sends from port 10001, because discovery replies need them.
 - **Persistence is boot-only.** A controller provision can flush the DNAT rules, and nothing restores them until the next reboot or a manual `apply.sh`. The drift alert reports it. If it recurs, add a self-healing timer.
 - **The audit is manual.** Run the Traffic Flows queries periodically.
 - **The camera ports are not locked to their cameras,** as described in [_Wired port hardening_](#wired-port-hardening).
