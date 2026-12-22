@@ -86,11 +86,9 @@ and its `receiver_recovered` and `ha_start` catch-up triggers, as described in
 `condition: time`. The boost length is the time left until 19:15, so a late catch-up still ends
 on time.
 
-It boosts only if the house was occupied at some point in the last 24 hours, so an empty house
-is not heated for a bath. `sensor.house_occupancy_last_24h` is a `history_stats` helper that
-counts the hours `binary_sensor.house_occupancy` was `on` over the last 24 hours, and the
-condition is that it is above `0`. It reads the recorder, so the 04:00 restart does not reset it
-the way it resets a state condition with `for: 24h`.
+It boosts only while `input_select.house_state` is Day, Night or Guest, so an empty house is not
+heated for a bath. The condition lists those states rather than negating Away, so an unavailable
+house state skips the boost. House state is described in [_House state_](heating.md#house-state).
 
 ## Nursery sleep routine
 
