@@ -1,8 +1,8 @@
 # Notifications
 
-This document covers the announce scripts, how they choose speakers, and the automations that
-notify for the front door, the washing machine, the tumble dryer, the vacuums and the house
-alarm, and the automation that prepares the house for the cleaner.
+This document covers the announce scripts, how they choose speakers, what the voice assistants can
+control, the automations that notify for the front door, the washing machine, the tumble dryer, the
+vacuums and the house alarm, and the automation that prepares the house for the cleaner.
 
 ## Announce scripts
 
@@ -92,6 +92,16 @@ and `automation.notify_on_automation_failure` must stay in it, or an error while
 triggers another announcement. The `.automation_script_fail_detector` entry comes from the
 original blueprint and matches nothing in this instance. Don't list entity IDs that don't exist,
 because Spook raises a repair for each one.
+
+## Voice assistants
+
+The voice assistants are used for announcements only, so no entity is exposed to Assist and
+**Expose new entities** is off (**Settings** > **Voice assistants** > **Expose**). Anyone within
+earshot can give a voice command, and Home Assistant's defaults expose switches such as the alarm
+siren and the ones that stop apps.
+
+- **Announcements don't need exposure.** Playing to `media_player` and `assist_satellite` entities works without it.
+- **To control something by voice,** expose that entity only, and leave **Expose new entities** off.
 
 ## Notification players
 
@@ -356,9 +366,14 @@ separate automation. The triggers are the following:
 | `disarmed` | `disarmed` | Normal push: "The house alarm is disarmed." |
 | `pending` | `pending`, after a zone trips | Critical alert naming the tripped zones, with 30 seconds left to disarm |
 | `triggered` | `triggered`, when the siren sounds | Critical alert naming the tripped zones |
+| `offline_armed` | `unavailable` for two minutes, from any state except `disarmed` | Critical alert to check the panel's power and network cable |
+| `offline_disarmed` | `unavailable` for two minutes, from `disarmed` | Normal push to check the panel's power and network cable |
 
 - **Every notification goes to Tom's and Rachana's iPhones at the same time,** through `notify.mobile_app_catch23` and `notify.mobile_app_rachanas_iphone` in a `parallel` block, each with `continue_on_error`, so that a phone that can't be reached doesn't hold up the other.
-- **Every trigger has `not_from: [unavailable, unknown]`.** The panel goes `unavailable` for about a second at each Home Assistant restart and comes back in the state it had, so without the guard both phones would get an "armed" or "disarmed" push every night.
+- **Every trigger on an alarm state has `not_from: [unavailable, unknown]`.** The panel goes `unavailable` for about a second at each Home Assistant restart and comes back in the state it had, so without the guard both phones would get an "armed" or "disarmed" push every night.
+- **The offline triggers wait two minutes,** because a Home Assistant restart or a firmware flash makes the panel `unavailable` for up to about 75 seconds.
+- **There are two offline triggers because an `unavailable` panel can't report its state.** Each names the states that the panel can come from, which is what makes the alert critical only when the alarm was set.
+- **The offline alerts need Home Assistant and the internet connection.** If Home Assistant stops as well, [_Exporter down_](observability.md#exporter-down) sends an email instead.
 - **The critical alerts set `push.interruption-level: critical` and a `sound` with `critical: 1` and `volume: 1.0`.** iOS plays them through Focus and silent mode, at full volume. Each phone must allow it under **Settings** → **Notifications** → **Home Assistant** → **Critical Alerts**. To check a phone, send it a critical push with the same `data`.
 - **The `zones` variable lists the panel's zone sensors,** and the alerts name the ones that are `on`. When a zone is added to the panel, add its binary sensor to the list as well.
 - **The vacuums don't trip the motion sensors,** so scheduled vacuum runs need no exception while the alarm is armed. The test runs are in [_2026-12-20: House alarm notifications and the vacuum test_](history.md#2026-12-20-house-alarm-notifications-and-the-vacuum-test).
