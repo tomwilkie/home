@@ -272,6 +272,37 @@ port 8928 and the dryer's port 443, which Home Assistant had started and the tra
 up in the middle. The rule is in
 [_Ports that IOT reaches on Home Assistant_](network-security.md#ports-that-iot-reaches-on-home-assistant).
 
+### 2026-12-22: Gateway admin ports closed to IOT and Cameras
+
+A security review found that UniFi's predefined policies let IOT, Nursery and Cameras reach every
+port on the gateway. A laptop on the `iot` SSID had connected to the admin page and SSH.
+
+The port lists came from the gateway's Traffic Flows, which held about four days:
+
+| Source | To the gateway | Outcome |
+|---|---|---|
+| Cameras | TCP 6666, 7442, 7444 and 7550 | Allowed, for UniFi Protect |
+| Cameras | UDP 53 and 67 | Allowed |
+| Cameras | UDP 33435 to 33437 | Allowed, as traceroute |
+| IOT | UDP from port 5353 to a high port, from most devices | Allowed, as replies to the mDNS reflector |
+| IOT, Nursery | UDP 67 | Allowed |
+| IOT, Nursery | ICMP, mostly from the eufy baby camera and the Elgato light | Allowed |
+
+The allow policies went in first, then `Block IOT to Gateway`, then `Block Cameras to Gateway`,
+with a check after each. No device went offline, ESPHome discovery returned the same devices, and
+the cameras stayed connected.
+
+The first set of policies missed the cameras' replies to UniFi discovery, which Traffic Flows did
+not show. The block log did: 1143 lines in 20 minutes, all from UDP port 10001 to a high port. The
+replies got their own policy, and so did the gateway's own discovery broadcasts, which it receives
+back. The two blocks went from about 2,300 log lines in 10 minutes to about 130.
+
+A laptop on the `iot` SSID then found every tested TCP port closed on `192.168.2.1` and
+`192.168.0.1` except 53, which the DNAT redirect sends to AdGuard. The first run showed
+`192.168.0.1` open, because the laptop's tunnel route carried the test, so the run was repeated
+with the Wi-Fi interface forced. The rules are in
+[_Ports that IOT and Cameras reach on the gateway_](network-security.md#ports-that-iot-and-cameras-reach-on-the-gateway).
+
 ## Network
 
 ### 2026-11-11: Wi-Fi channel plan
