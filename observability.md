@@ -802,10 +802,11 @@ catch bursts of `MAC_CHANNEL_ACCESS_FAILURE` from the Zigbee coordinator, descri
 
 | File | Type | Definition |
 |---|---|---|
-| `zigbee-mac-failures-count.json` | Recording rule, writes `zigbee2mqtt_mac_channel_access_failures:count5m` | `sum(count_over_time({job="integrations/docker", service_name="zigbee2mqtt_prometheus"} \|= "MAC_CHANNEL_ACCESS_FAILURE" [5m])) or vector(0)` |
+| `zigbee-mac-failures-count.json` | Recording rule, writes `zigbee2mqtt_mac_channel_access_failures:count5m` | `sum(count_over_time({job="integrations/docker", service_name="zigbee2mqtt_prometheus"} \|= "MAC_CHANNEL_ACCESS_FAILURE" != "attempt 1/2" [5m])) or vector(0)` |
 | `zigbee-mac-failures.json` | Alert, `Zigbee coordinator channel access failures` | The recorded value is greater than 0, `for: 0s`, to the default policy |
 
 - **It counts log lines, not a metric.** `zigbee2mqtt_adapter_retries_total{reason="MAC_CHANNEL_ACCESS_FAILURE"}` rose in only two of the bursts between 28 November and 8 December 2026, while the log count found every one.
+- **It leaves out the first of two pings** (`attempt 1/2`). Zigbee2MQTT retries a command up to four times, but it sends a ping once, then tries a second ping, so one busy moment on the channel fails a first ping and harms nothing. A burst still fires the alert, because commands and second pings fail in it too. The measurements are in [_One lost ping fired the channel access alert_](history.md#2026-12-21-one-lost-ping-fired-the-channel-access-alert).
 - **It doesn't alert on the coordinator receiving nothing.** With a 60-second scrape, a two-minute silence still leaves messages in any three-minute window of `zigbee2mqtt_adapter_receive_zcl_payload_total`: on 6 December the count fell only to 21.
 - **`for: 0s` sends one email per burst.** A burst lasts two to seven minutes, so the alert resolves about five minutes after its last failure.
 - **`noDataState` is `OK`.** `or vector(0)` keeps the recorded series at 0, and if Zigbee2MQTT stops, [_Exporter down_](#exporter-down) fires for `integrations/zigbee2mqtt`.

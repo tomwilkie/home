@@ -28,7 +28,7 @@
         "editorMode": "code",
         "queryType": "instant",
         "instant": true,
-        "expr": "sum(count_over_time({job=\"integrations/docker\", service_name=\"zigbee2mqtt_prometheus\"} |= \"MAC_CHANNEL_ACCESS_FAILURE\" [5m])) or vector(0)"
+        "expr": "sum(count_over_time({job=\"integrations/docker\", service_name=\"zigbee2mqtt_prometheus\"} |= \"MAC_CHANNEL_ACCESS_FAILURE\" != \"attempt 1/2\" [5m])) or vector(0)"
       }
     }
   ]
