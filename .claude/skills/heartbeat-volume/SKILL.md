@@ -37,12 +37,16 @@ git push --dry-run origin origin/main:refs/heads/claude/heartbeat-volume-YYYY-MM
 2. Read `automation.nursery_heartbeat` with `ha_config_get_automation`. In the
    `Start the heartbeat` branch, find the step with the alias `Set the heartbeat volume`, and read
    its `volume_level`. If the automation or the step is missing, stop and report it.
-3. Work out the new volume: the current volume times 0.9, rounded to two decimal places. For
+3. Compare it with the volume in _Heartbeat track_ on `origin/main`. If they differ, and no open
+   `claude/heartbeat-volume-` pull request explains why, an earlier run stopped part-way or somebody
+   changed the volume. Don't lower it again: go to [_Update the document_](#update-the-document),
+   use the live volume as the new one, and say so in the report.
+4. Work out the new volume: the current volume times 0.9, rounded to two decimal places. For
    example, 0.39 becomes 0.35. There is no lower limit.
-4. Call `ha_get_skill_guide` with no arguments to get the `BestPracticeKey`. Then change that
+5. Call `ha_get_skill_guide` with no arguments to get the `BestPracticeKey`. Then change that
    step's `volume_level` with `ha_config_set_automation`, using `python_transform`, the
    `config_hash` from step 2 and `MandatoryBPS=false`.
-5. Read the automation back, and check that the volume is the new one and nothing else changed.
+6. Read the automation back, and check that the volume is the new one and nothing else changed.
    If the write failed, open no pull request, and report what went wrong.
 
 ## Update the document
