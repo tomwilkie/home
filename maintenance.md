@@ -1,9 +1,10 @@
 # Device maintenance
 
-This document covers two schemes. The scheduled restart sweep restarts devices that degrade with
+This document covers three schemes. The scheduled restart sweep restarts devices that degrade with
 uptime, driven by labels on devices rather than a hardcoded entity list. The
 [integration watchdogs](#integration-watchdogs) are its reactive counterpart: they reload a
-config entry that has wedged. It also covers why the [Dyson fan](#dyson-fan) has a fixed host,
+config entry that has wedged. [App updates](#app-updates) installs new versions of third-party
+apps after a three-day cooldown. It also covers why the [Dyson fan](#dyson-fan) has a fixed host,
 and the manual cleanup of [UniFi ghost trackers](#unifi-ghost-trackers).
 
 ## Scheduled restarts
@@ -55,6 +56,7 @@ you move it:
 
 | Time | Automation | Interaction |
 |---|---|---|
+| 02:00 | `automation.update_apps` | Installs due [app updates](#app-updates), well before the 04:00 restart that would interrupt one |
 | 04:00 | `automation.restart_home_assistant_at_4am_every_day` | Bounces every ESPHome connection. The sweep needs it finished first. It also strands Netatmo, as described in [_Integration watchdogs_](#integration-watchdogs). |
 | 04:30 | `automation.scheduled_device_restarts` | Takes about five minutes with every device due |
 | 05:00 | `automation.update_zigbee2mqtt_devices` | Installs pending Zigbee firmware one device at a time through `script.update_integration_devices`, which the 05:30 run shares and queues behind. A Hue lamp takes up to an hour, so a long backlog runs past 06:00 and the 04:00 restart ends whatever is left. The script skips a device whose update does not start within 2 minutes, stops before it finishes, or does not finish within 2 hours, and reports it as a persistent notification. |
@@ -147,6 +149,62 @@ because its failure counter resets after `boot_is_good_after: 1min`.
 - **No symptom-driven restart.** A watchdog on an `assist_satellite` stuck in `responding`, or on a device unavailable for some minutes, would catch a hang the same day. Add one if the schedule does not settle the audio.
 - **Upstream might fix the fault.** ESPHome has been [rewriting its audio stack](https://esphome.io/changelog/2026.6.0/). After a major ESPHome release, re-evaluate whether the sweep is still needed.
 - **Tom's Office - Elgato Key Light is not covered.** It has no known fault.
+
+## App updates
+
+`automation.update_apps` (Maintenance category) updates third-party apps, three days after each
+version first appears. The wait matches the `minimumReleaseAge` that Renovate uses in the repos,
+and gives a bad release time to be found and withdrawn. The app's own **Auto update** switch
+can't do this: the Supervisor installs a version one day after it first sees it, and that delay
+is fixed.
+
+To include an app, do both of the following:
+
+1. Apply the label `auto-update` (`label_id` `auto_update`) to the app's update entity, not to its device.
+2. Turn off **Auto update** on the app's page. If it stays on, the Supervisor installs each version after one day.
+
+### How the cooldown works
+
+`sensor.app_update_cooldown`, a trigger-based template sensor in `configuration.yaml`, checks the
+labelled apps every 15 minutes. Its `first_seen` attribute records when each app first offered
+its latest version, and its state is the number of updates waiting. At 02:00 the automation
+installs each version that has been available for three days.
+
+- **The sensor exists because of the 04:00 restart.** A restart resets the `for:` of a state trigger and the `last_changed` of an update entity, so neither can measure three days. Home Assistant restores the attributes of a trigger-based sensor.
+- **A newer version restarts the three days,** so an app that releases every day or two waits until its releases pause.
+- **Major versions are not installed.** A version is major when the part before its first dot changes. The Supervisor skips versions that an app marks as breaking, but the update entity doesn't expose that mark.
+- **Each app is backed up before its update,** as the Supervisor's own auto-update does.
+- **One silent notification, `App updates`, lists what needs attention:** a major version to install by hand, or an update that did not finish within 10 minutes. The automation tries a failed update again the next night, and dismisses the notification when nothing is left to report.
+- **A security fix waits three days too.** To install one sooner, use **Update** on the app's page.
+
+### Which apps
+
+The following table lists the apps that have a decision recorded. The automation ignores any app
+without the label:
+
+| Apps | Updated by | Why |
+|---|---|---|
+| AdGuard Home, Advanced SSH & Web Terminal, chrony, Cloudflared, HomeConnect2MQTT, Mosquitto broker, Studio Code Server, Tailscale | `automation.update_apps` | An update stops each for about 30 seconds, and what depends on it reconnects. |
+| Music Assistant | Hand | It releases almost weekly, an update can re-create players, and it plays the nursery heartbeat. |
+| Zigbee2MQTT MCP | Hand | It is a young project with one main developer, and it can control the Zigbee network. |
+| Zigbee2MQTT (Prometheus), Z-Wave JS UI | Hand | An update takes every Zigbee or Z-Wave device offline, and a bad one keeps them offline. |
+
+### Verify the app updates
+
+Render the following template after you change a label. Every labelled app must have a
+`first_seen` record, and its own auto-update must be `False`. Both can take 15 minutes to catch up:
+
+```jinja
+{% for e in label_entities('auto_update') %}
+{{ e }}: own auto-update {{ state_attr(e, 'auto_update') }}, {{ state_attr('sensor.app_update_cooldown', 'first_seen').get(e) }}
+{% endfor %}
+```
+
+Running the automation by hand is a real run: it installs every update that is due.
+
+`ha_config_set_automation` warns about the templated target, the template condition and the
+`wait_template`. All three are deliberate, because the list of apps comes from the label at run
+time.
 
 ## Integration watchdogs
 
