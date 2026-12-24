@@ -88,13 +88,14 @@ It does nothing while the thermostat is `off`.
 
 | House state | When |
 |---|---|
-| Away | `sensor.house_occupancy_last_24h` is below `0.01` hours |
+| Away | `sensor.house_occupancy_last_24h` is below `0.25` hours, that is, 15 minutes |
 | Day | Otherwise, while the schedule is `on` |
 | Night | Otherwise, while the schedule is `off` |
 
 Nothing sets Guest. Set it by hand to keep the comfort target overnight.
 
 - **Away reads `sensor.house_occupancy_last_24h`, not a state condition with `for: 24h`.** The 04:00 restart resets `last_changed` and the `for:` timer with it (see [_2026-10-30: house state never reached Away_](history.md#2026-10-30-house-state-never-reached-away)). `sensor.house_occupancy_last_24h` is a `history_stats` helper that counts the hours `binary_sensor.house_occupancy` was `on` over the last 24 hours, and it reads the recorder.
+- **Away allows up to 15 minutes of occupancy in the 24 hours,** so that one false detection doesn't end it. `binary_sensor.house_occupancy` has a 10-minute off delay, so even a one-minute false detection from a presence sensor counts as about 11 minutes. The cost is that a real visit of under 15 minutes doesn't end Away either (see [_December 2026: Away threshold raised to 15 minutes_](history.md#december-2026-away-threshold-raised-to-15-minutes)).
 - **It does nothing while `sensor.house_occupancy_last_24h` is `unknown` or `unavailable`.** The sensor has no value for a moment after a restart. Without the guard, the Away check fails and an empty house is set to Night, which heats it, until the next run.
 - **The robot vacuums are filtered out of the occupancy groups,** because a run would otherwise restart the 24 hours: see [_Rooms with a robot vacuum_](lighting-automation.md#rooms-with-a-robot-vacuum).
 - **Use house state for "the house has been empty for a while".** It reads the recorder and has the restart guard, where a condition with `for:` on occupancy is reset by every restart and reload. Its readers are this document's thermostat automation, [_Morning hot water_](wake-routines.md#morning-hot-water), [_Evening hot water_](wake-routines.md#evening-hot-water), [_Security lights_](lighting-automation.md#security-lights) and [the cleaner's automation](notifications.md#automationprepare_house_for_the_cleaner). Automations that ask whether someone is home right now, such as `automation.run_vacuums_when_away` and the 21:00 electric blankets, read `binary_sensor.house_occupancy` instead.

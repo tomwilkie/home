@@ -1028,6 +1028,17 @@ one-hour setback for an afternoon out. `automation.update_house_state` gained a 
 it while `sensor.house_occupancy_last_24h` has no value, so a restart cannot set Night in an
 empty house.
 
+### December 2026: Away threshold raised to 15 minutes
+
+The Away rule in `automation.update_house_state` used to need `sensor.house_occupancy_last_24h`
+below `0.01` hours, about 36 seconds. The rear guest room's Everything Presence Lite then tracked
+one radar target for 45 seconds, outside its zone 1, and no other sensor in the house saw anything.
+The room's occupancy was on for one minute, the 10-minute off delay on
+`binary_sensor.house_occupancy` stretched that to 11 minutes, and House State stayed out of Away
+for the next 24 hours, with the heating following it. The threshold is now `0.25` hours.
+The sensor's zone 1 has never turned on, so it can't yet stand in for the room-wide occupancy.
+[Issue 76](https://github.com/tomwilkie/home/issues/76) tracks mapping the room.
+
 ## ESPHome
 
 ### 2026-11-01: configs moved out of the ESPHome dashboard
