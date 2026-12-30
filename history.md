@@ -671,6 +671,17 @@ the recorder backs. Its action turned on `entity_id: all`, which included indica
 targets the `room-light` label. It moved to the current `triggers`, `conditions`, `actions` and
 `action` syntax at the same time.
 
+### 2026-12-30: kitchen vacuum in `error` passed the filter
+
+The kitchen Everything Presence Lite flickered for about 15 minutes on 28 December while nobody was in the
+kitchen. The Eufy vacuum was `error` at the time, and had been since the end of its first run
+that morning. It left its dock while it reported `error`, so the radar saw it move, and the
+filtered sensor turned `binary_sensor.kitchen_occupancy` and `binary_sensor.house_occupancy` on.
+The filter only treated `cleaning`, `returning` and `paused` as out, and the five-minute grace
+period had long passed. All four vacuum-filtered helpers now count the vacuum as out in every
+state except `docked`, `unavailable` and `unknown`. Listing `unavailable` keeps an offline vacuum,
+as Tom's Office Roomba can be, from hiding its room's presence sensor for good.
+
 ## Maintenance
 
 ### 2026-12-07: Zigbee2MQTT MCP app could not find the broker
