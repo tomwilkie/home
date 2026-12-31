@@ -40,12 +40,14 @@ template helper, never directly. The vacuums otherwise turn the room lights on, 
 house is empty.
 
 - **The template is on when the sensor is on, the vacuum is not out, and the vacuum has not
-  changed state for five minutes.** For example:
+  changed state for five minutes.** The vacuum is out in every state except `docked`, `unavailable` and
+  `unknown`, because a vacuum can keep moving while it reports `error`, and an offline vacuum must
+  not hide its room's sensor for good. For example:
 
   ```jinja
   {% set vacuum = 'vacuum.kitchen_vacuum' %}
   {{ is_state('binary_sensor.kitchen_everything_presence_lite_occupancy', 'on')
-     and states(vacuum) not in ['cleaning', 'returning', 'paused']
+     and states(vacuum) in ['docked', 'unavailable', 'unknown']
      and now() - states[vacuum].last_changed > timedelta(minutes=5) }}
   ```
 
