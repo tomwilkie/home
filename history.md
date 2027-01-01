@@ -986,6 +986,13 @@ task's run left no log to say which. The prompt moved to the `heartbeat-volume` 
 that it can push before it changes the volume, and
 [scheduled-tasks.md](scheduled-tasks.md) records how tasks are managed.
 
+### 2027-01-01: heartbeat moved back into the nursery sleep routine
+
+`automation.nursery_heartbeat` followed the schedule alone, so toggling
+`input_boolean.kiran_asleep` by hand at night changed the lights but not the sound. The track moved
+back into `automation.nursery_sleep_routine`, limited to the night so that naps still get no
+heartbeat, and `automation.nursery_heartbeat` was deleted.
+
 ## Heating
 
 ### 2026-10-30: house state never reached Away

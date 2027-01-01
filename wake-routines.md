@@ -106,11 +106,10 @@ or write it:
 |---|---|
 | `schedule.kiran_sleep` | On from 19:00 to 07:00 every day. |
 | `automation.kiran_sleep_schedule` | Sets the boolean, as described in [_What sets the sleep state_](#what-sets-the-sleep-state). |
-| `automation.nursery_sleep_routine` | Runs the bedtime branch when the boolean turns on and the wake branch when it turns off, and turns the Hue Go off at 21:00. |
-| `automation.nursery_heartbeat` | Plays the heartbeat track from 19:00 to 07:00, from the schedule alone, as described in [_Heartbeat track_](#heartbeat-track). |
+| `automation.nursery_sleep_routine` | Runs the bedtime branch when the boolean turns on and the wake branch when it turns off, turns the Hue Go off at 21:00, and plays the heartbeat track at night, as described in [_Heartbeat track_](#heartbeat-track). |
 
 The boolean, not the schedule, drives the routine. Both helpers are on the Settings view of the
-Settings dashboard, and toggling the boolean by hand still runs the routine.
+Settings dashboard, and toggling the boolean by hand still runs the routine, heartbeat included.
 
 ### What sets the sleep state
 
@@ -145,7 +144,8 @@ The bedtime branch does the following, in order:
 The wake branch turns sleep mode off and turns `automation.nursery_lights` back on. Between
 05:00 and 09:00 it turns both lamps on for the morning, and the blueprint's `daylight` trigger
 turns them off at sunrise plus one hour. At any other time it is the end of a nap, and it turns
-both lamps off. Last, it turns the Nursery notifications toggle back on.
+both lamps off. Last, it turns the Nursery notifications toggle back on and stops the heartbeat
+track.
 
 At 21:00 the routine turns `light.nursery_hue_go` off, so the sleep-level night light lasts only
 the first two hours of the night.
@@ -154,12 +154,16 @@ the first two hours of the night.
 
 ### Heartbeat track
 
-`automation.nursery_heartbeat` plays `library://track/129` ("Baby Sleep Heartbeat") on
-`media_player.nursery_homepod_mini_ma_player` when `schedule.kiran_sleep` turns on, at volume
-0.39 with `repeat: one`, and stops it and sets `repeat_set: off` when the schedule turns off. It
-follows the schedule rather than the boolean, so naps get no heartbeat. The monthly
+`automation.nursery_sleep_routine` plays `library://track/129` ("Baby Sleep Heartbeat") on
+`media_player.nursery_homepod_mini_ma_player` at volume 0.39 with `repeat: one`. The monthly
 [`heartbeat-volume` skill](.claude/skills/heartbeat-volume/SKILL.md) lowers the volume by 10% each
-time.
+time. The following rules decide when the track plays:
+
+- **It starts when the boolean turns on between 18:00 and 07:00,** whether the schedule, the bed sensor or a person turned it on. Outside those hours it is a nap, and naps get no heartbeat. The window opens an hour before the schedule, to cover an early bedtime.
+- **It also starts when `schedule.kiran_sleep` turns on, if the boolean was already on** and the track is not playing. Without this, a late nap that runs into the night would get no heartbeat, because the boolean never changes. The boolean must have been on for a minute, so that a normal 19:00 bedtime doesn't start the track twice.
+- **It stops whenever the boolean turns off,** which also stops anything else playing on the HomePod at the end of a nap.
+
+The following rules cover the player:
 
 - **Set the volume after `music_assistant.play_media`, on the Music Assistant proxy entity.** Music Assistant applies its own stored player volume about a second into playback, so a `media_player.volume_set` before the play call, or on the native `apple_tv` entity, is overwritten with no error. The step sits after the play call with a three-second delay.
 - **Don't announce through the HomePod's native `apple_tv` entity.** A replace-mode announcement takes the HomePod's AirPlay output away from Music Assistant, which keeps reporting `playing` into a silent room. Only a fresh `music_assistant.play_media` rebuilds the session. The notification players group therefore uses the proxy, as described in [_Choose the entity that supports announce_](notifications.md#choose-the-entity-that-supports-announce).
