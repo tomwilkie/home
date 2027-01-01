@@ -14,10 +14,29 @@ or write it:
 | `automation.reset_wake_up_time` | Writes | At 17:00 daily, sets `wake_up_time` from `input_datetime.weekday_wakeup_time` (07:00) on Sunday to Thursday evenings, or `input_datetime.weekend_wakeup_time` (07:30) on Friday and Saturday evenings. A manual override therefore lasts one morning. |
 | `automation.synchronise_alarm_time` | Both | Mirrors `wake_up_time` and `time.master_bedroom_clock_alarm_time`, the ESPHome bedside clock. Setting either sets the other, and context guards on both branches stop a loop. |
 | `automation.morning_hot_water` | Reads | Calls `script.boost_hot_water` at `wake_up_time` minus 60 minutes. |
-| `automation.wake_up_routine` | Reads | At `wake_up_time`: runs the air purifier for one hour, runs a 30-minute light sunrise in the master bedroom, opens the shutters, and from Monday to Thursday starts every Roomba in an unoccupied area. |
+| `automation.master_bedroom_sunrise` | Reads | Fades the master bedroom lamps up over the 30 minutes before `wake_up_time`, as described in [_Master bedroom sunrise_](#master-bedroom-sunrise). |
+| `automation.wake_up_routine` | Reads | At `wake_up_time`: runs the air purifier for one hour, opens the shutters, and from Monday to Thursday starts every Roomba in an unoccupied area. |
 
 `wake_up_time` is the whole morning, not an alarm. Moving it moves the bedside alarm, opens the
 shutters and starts the vacuums, which is why the early-flight routine does not touch it.
+
+## Master bedroom sunrise
+
+`automation.master_bedroom_sunrise` takes `light.master_bedroom_lamp_toms` and
+`light.master_bedroom_lamp_rachanas` from 1% at 2000 K to 100% at 4340 K, and reaches full
+brightness at `wake_up_time`. The lamps stay there until `automation.wake_up_routine` turns them
+off, two hours after the wake time or at 10:00, whichever is earlier.
+
+- **It sends one step a minute, not one long transition.** Zigbee2MQTT reports the target brightness as soon as a transition starts, so a lamp that stalls partway looks the same as one that finished. Steps also let the fade resume after a restart.
+- **Brightness and colour follow curves.** Brightness is `progress ^ 1.7` and colour temperature is `progress ^ 1.3`, because the eye notices a small change more in a dim room.
+- **`timer.master_bedroom_sunrise` holds the progress.** Its **Restore** option is on, so after a restart the automation reads the time left and carries on from the right step.
+- **Each step puts the lamps under manual control in adaptive lighting.** A restart clears manual control, and adaptive lighting would otherwise pull the lamps to its own level.
+- **It starts only when both lamps are off.** Turning both lamps off during the sunrise cancels it. A brightness set by hand lasts only until the next step.
+- **A wake time set less than 30 minutes ahead gets no sunrise,** because the start has already passed.
+- **Turn the lamps off before you clear manual control, and wait for them to report `off`.** Adaptive lighting adapts a lamp that is still on, which turns it back on.
+
+The **Run Wake Up Routine Now** button on the Settings dashboard starts the sunrise from that
+moment, along with the rest of the routine.
 
 ## Hot water boost
 
