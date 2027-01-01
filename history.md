@@ -993,6 +993,15 @@ that it can push before it changes the volume, and
 back into `automation.nursery_sleep_routine`, limited to the night so that naps still get no
 heartbeat, and `automation.nursery_heartbeat` was deleted.
 
+### 2027-01-01: bed sensor restarted the heartbeat
+
+Somebody turned `input_boolean.kiran_asleep` off by hand before 07:00, and the heartbeat stopped.
+When they lifted Kiran out 82 seconds later, the bed sensor read occupied for five seconds.
+`automation.kiran_sleep_schedule` turned the boolean back on, and the bedtime branch restarted the
+heartbeat in an empty room. The three earlier occupied readings in the same half hour lasted 10 to
+29 seconds. The automation now ignores the sensor while the schedule is on, and needs a minute of
+occupancy at other times.
+
 ## Heating
 
 ### 2026-10-30: house state never reached Away

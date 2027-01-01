@@ -119,11 +119,12 @@ Settings dashboard, and toggling the boolean by hand still runs the routine, hea
 |---|---|
 | `schedule.kiran_sleep` turns on at 19:00 | Turns the boolean on |
 | `schedule.kiran_sleep` turns off at 07:00 | Turns the boolean off, even if he is still in the cot |
-| `binary_sensor.nursery_bed_sensor_occupancy` turns on (`occupancy.detected`) | Turns the boolean on, at any time of day |
+| `binary_sensor.nursery_bed_sensor_occupancy` stays on for a minute (`occupancy.detected`) | Turns the boolean on, but only while the schedule is off |
 | The bed sensor stays `off` for 15 minutes | Turns the boolean off, but only while the schedule is off |
 
 - **The 15 minutes debounce a nap's end.** Lifting him out and putting him back within 15 minutes does not wake the room.
-- **Overnight, the sensor clearing is ignored.** A night feed longer than 15 minutes would otherwise wake the room at 02:00. Only the 07:00 schedule ends the night.
+- **The one minute filters out movement.** Lifting him out makes the sensor read occupied for a few seconds, which would otherwise put the room back to sleep after somebody turned the boolean off by hand.
+- **Overnight, the sensor is ignored.** A night feed longer than 15 minutes would otherwise wake the room at 02:00, and lifting him out before 07:00 would restart the bedtime branch and the heartbeat. Only the 07:00 schedule, or turning the boolean off by hand, ends the night. To put the room back to sleep after that, turn the boolean on by hand.
 - **A false trigger puts an empty room to sleep.** The sensor sometimes reports occupied with nobody in the cot, and it can then latch for hours, so the room stays in sleep mode until it clears. The household accepted this rather than lose sensor-driven naps.
 
 The bed sensor is a Tuya TS0601 strap under the mattress. Its occupancy state tracks the cot
