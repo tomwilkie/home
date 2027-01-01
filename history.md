@@ -1002,6 +1002,19 @@ heartbeat in an empty room. The three earlier occupied readings in the same half
 29 seconds. The automation now ignores the sensor while the schedule is on, and needs a minute of
 occupancy at other times.
 
+### 2027-01-01: master bedroom sunrise looked dim
+
+`automation.wake_up_routine` sent the lamps one 30-minute transition to 100%, starting at the wake
+time. Three faults were found:
+
+- At 08:00 `automation.reset_lighting_automations_every_morning` cleared manual control, and adaptive lighting set the lamps to 35% at 2000 K. On 31 December they needed most of an hour to climb back.
+- In a run started by hand, Home Assistant restarted 10 minutes in. The restart ended the run and cleared manual control, and adaptive lighting set the lamps to 25%.
+- Two hours after the wake time, the lamps turned off and came back on within 0.1 seconds. The routine cleared manual control before it turned them off, so adaptive lighting's `light.turn_on` landed last.
+
+Whether the lamps complete a 30-minute transition was not established, because Zigbee2MQTT
+reported 254 from the moment it began. The fade moved to `automation.master_bedroom_sunrise`, in
+steps of a minute that end at the wake time.
+
 ## Heating
 
 ### 2026-10-30: house state never reached Away

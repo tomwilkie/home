@@ -168,6 +168,11 @@ The following bespoke automations control the Master Bedroom:
 - `turn_bedroom_lights_on_before_sunset` turns the lights on at 20:00 or sunset, whichever is earlier, and closes the shutters.
 - `toggle_bedroom_lights` handles the wall switch.
 - `turn_off_lights_in_master_bedroom` turns the lights off after 20 minutes with no presence, before sunset only.
+- `master_bedroom_sunrise` fades the lamps up before the wake time, and `wake_up_routine` turns them off, as described in [_Master bedroom sunrise_](wake-routines.md#master-bedroom-sunrise).
+
+`automation.reset_lighting_automations_every_morning` clears manual control at 08:00 in every
+adaptive lighting instance except this one. Clearing it here would dim the lamps straight after
+the sunrise.
 
 "20:00 or sunset, whichever is earlier" is two triggers and one `or` condition that lets only
 the earlier trigger through. The `sun` trigger (ID `sunset`) needs `condition: time` before
