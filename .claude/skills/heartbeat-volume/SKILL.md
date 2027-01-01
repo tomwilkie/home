@@ -35,8 +35,8 @@ git push --dry-run origin origin/main:refs/heads/claude/heartbeat-volume-YYYY-MM
 ## Lower the volume
 
 1. Read `CLAUDE.md` and [_Heartbeat track_](../../../wake-routines.md#heartbeat-track).
-2. Read `automation.nursery_heartbeat` with `ha_config_get_automation`. In the
-   `Start the heartbeat` branch, find the step with the alias `Set the heartbeat volume`, and read
+2. Read `automation.nursery_sleep_routine` with `ha_config_get_automation`. In the
+   `Start the heartbeat` action, find the step with the alias `Set the heartbeat volume`, and read
    its `volume_level`. If the automation or the step is missing, stop and report it.
 3. Compare it with the volume in _Heartbeat track_ on `origin/main`. If they differ, and no open
    `claude/heartbeat-volume-` pull request explains why, an earlier run stopped part-way or somebody
