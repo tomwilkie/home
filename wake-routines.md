@@ -14,7 +14,7 @@ or write it:
 | `automation.reset_wake_up_time` | Writes | At 17:00 daily, sets `wake_up_time` from `input_datetime.weekday_wakeup_time` (07:00) on Sunday to Thursday evenings, or `input_datetime.weekend_wakeup_time` (07:30) on Friday and Saturday evenings. A manual override therefore lasts one morning. |
 | `automation.synchronise_alarm_time` | Both | Mirrors `wake_up_time` and `time.master_bedroom_clock_alarm_time`, the ESPHome bedside clock. Setting either sets the other, and context guards on both branches stop a loop. |
 | `automation.morning_hot_water` | Reads | Calls `script.boost_hot_water` at `wake_up_time` minus 60 minutes. |
-| `automation.master_bedroom_sunrise` | Reads | Fades the master bedroom lamps up over the 30 minutes before `wake_up_time`, as described in [_Master bedroom sunrise_](#master-bedroom-sunrise). |
+| `automation.master_bedroom_sunrise` | Reads | Fades the master bedroom lamps up over the 15 minutes before `wake_up_time`, as described in [_Master bedroom sunrise_](#master-bedroom-sunrise). |
 | `automation.wake_up_routine` | Reads | At `wake_up_time`: runs the air purifier for one hour, opens the shutters, and from Monday to Thursday starts every Roomba in an unoccupied area. |
 
 `wake_up_time` is the whole morning, not an alarm. Moving it moves the bedside alarm, opens the
@@ -27,14 +27,14 @@ shutters and starts the vacuums, which is why the early-flight routine does not 
 level at `wake_up_time`. The lamps stay there until `automation.wake_up_routine` turns them
 off, two hours after the wake time or at 10:00, whichever is earlier.
 
-- **It sends one step a minute, not one long transition.** Zigbee2MQTT reports the target brightness as soon as a transition starts, so a lamp that stalls partway looks the same as one that finished. Steps also let the fade resume after a restart.
-- **It starts at 10%, in orange.** A start of 1% at 2000 K looked dim and white. 2000 K is the lamps' warmest colour temperature, so the first 10 minutes use `xy` colour, from (0.6, 0.38) to the `xy` of 2000 K. The rest use colour temperature.
+- **It sends one step every 30 seconds, not one long transition.** Zigbee2MQTT reports the target brightness as soon as a transition starts, so a lamp that stalls partway looks the same as one that finished. Steps also let the fade resume after a restart.
+- **It starts at 10%, in orange.** A start of 1% at 2000 K looked dim and white. 2000 K is the lamps' warmest colour temperature, so the first five minutes use `xy` colour, from (0.6, 0.38) to the `xy` of 2000 K. The rest use colour temperature.
 - **It stops at 70%,** because 100% looked too bright at the end of a 60-second trial run.
-- **Brightness and colour temperature follow curves.** Brightness is `10 + 60 * progress ^ 1.7`, and colour temperature rises as the 1.3 power of progress through the last 20 minutes, because the eye notices a small change more in a dim room.
+- **Brightness and colour temperature follow curves.** Brightness is `10 + 60 * progress ^ 1.7`, and colour temperature rises as the 1.3 power of progress through the last 10 minutes, because the eye notices a small change more in a dim room.
 - **`timer.master_bedroom_sunrise` holds the progress.** Its **Restore** option is on, so after a restart the automation reads the time left and carries on from the right step.
 - **Each step puts the lamps under manual control in adaptive lighting.** A restart clears manual control, and adaptive lighting would otherwise pull the lamps to its own level.
 - **It starts only when both lamps are off.** Turning both lamps off during the sunrise cancels it. A brightness set by hand lasts only until the next step.
-- **A wake time set less than 30 minutes ahead gets no sunrise,** because the start has already passed.
+- **A wake time set less than 15 minutes ahead gets no sunrise,** because the start has already passed.
 - **Turn the lamps off before you clear manual control, and wait for them to report `off`.** Adaptive lighting adapts a lamp that is still on, which turns it back on.
 
 The **Run Wake Up Routine Now** button on the Settings dashboard starts the sunrise from that
