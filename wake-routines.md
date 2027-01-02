@@ -23,12 +23,13 @@ shutters and starts the vacuums, which is why the early-flight routine does not 
 ## Master bedroom sunrise
 
 `automation.master_bedroom_sunrise` takes `light.master_bedroom_lamp_toms` and
-`light.master_bedroom_lamp_rachanas` from 1% at 2000 K to 100% at 4340 K, and reaches full
+`light.master_bedroom_lamp_rachanas` from 5% in deep orange to 100% at 4340 K, and reaches full
 brightness at `wake_up_time`. The lamps stay there until `automation.wake_up_routine` turns them
 off, two hours after the wake time or at 10:00, whichever is earlier.
 
 - **It sends one step a minute, not one long transition.** Zigbee2MQTT reports the target brightness as soon as a transition starts, so a lamp that stalls partway looks the same as one that finished. Steps also let the fade resume after a restart.
-- **Brightness and colour follow curves.** Brightness is `progress ^ 1.7` and colour temperature is `progress ^ 1.3`, because the eye notices a small change more in a dim room.
+- **It starts at 5%, in orange.** A start of 1% at 2000 K looked dim and white. 2000 K is the lamps' warmest colour temperature, so the first 10 minutes use `xy` colour, from (0.6, 0.38) to the `xy` of 2000 K. The rest use colour temperature.
+- **Brightness and colour temperature follow curves.** Brightness is `5 + 95 * progress ^ 1.7`, and colour temperature rises as the 1.3 power of progress through the last 20 minutes, because the eye notices a small change more in a dim room.
 - **`timer.master_bedroom_sunrise` holds the progress.** Its **Restore** option is on, so after a restart the automation reads the time left and carries on from the right step.
 - **Each step puts the lamps under manual control in adaptive lighting.** A restart clears manual control, and adaptive lighting would otherwise pull the lamps to its own level.
 - **It starts only when both lamps are off.** Turning both lamps off during the sunrise cancels it. A brightness set by hand lasts only until the next step.
